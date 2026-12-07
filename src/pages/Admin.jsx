@@ -9,7 +9,6 @@ import AdminMembers from '../components/AdminMembers.jsx'
 import AdminMemberships from '../components/AdminMemberships.jsx'
 import AdminBudget from '../components/AdminBudget.jsx'
 import AdminShop from '../components/AdminShop.jsx'
-import AdminAssistant from '../components/AdminAssistant.jsx'
 import AdminStats from '../components/AdminStats.jsx'
 import ClubGoals from '../components/ClubGoals.jsx'
 import AdminTrials from '../components/AdminTrials.jsx'
@@ -29,7 +28,6 @@ const TABS = [
   ['debtors', t('Должники')],
   ['budget', t('Бюджет')],
   ['cash', t('Касса')],
-  ['assistant', t('Помощник')],
   ['shop', t('Магазин')],
   ['stats', t('Статистика')],
   ['goals', t('Цели клуба')],
@@ -359,7 +357,6 @@ export default function Admin() {
       {tab === 'memberships' && <AdminMemberships full={isAdmin} />}
       {tab === 'budget' && isAdmin && <AdminBudget />}
       {tab === 'cash' && <CoachCash isAdmin={isAdmin} />}
-      {tab === 'assistant' && isAdmin && <AdminAssistant />}
       {tab === 'shop' && isAdmin && <AdminShop />}
       {tab === 'stats' && isAdmin && <AdminStats athletes={athletes} userId={me?.id} discipline={me?.discipline} />}
       {tab === 'goals' && isAdmin && me?.id && <ClubGoals key={me.id} userId={me.id} />}
