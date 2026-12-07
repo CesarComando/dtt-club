@@ -9,6 +9,20 @@ export const CLUB = {
   coachPhone: '+371 27167013',
 }
 
+// Реквизиты продавца — по закону «Par nodokļiem un nodevām» 15.3 и ISPL 4. pants
+// (видны в самом приложении). Физлицу достаточно 2-й части кода налогоплательщика.
+// pvn — заполнить, когда появится регистрация плательщика НДС (номер вида LV…).
+export const SELLER = {
+  name: 'Dainis Miglāns',
+  status: 'saimnieciskās darbības veicējs',
+  regCodePart2: '10225',
+  declaredAddress: 'Komandanta iela 4–21, Daugavpils, LV-5401',
+  placeOfBusiness: 'Dzirnavu iela 20, Daugavpils',
+  phone: '+371 27167013',
+  email: 'danilasppc@gmail.com',
+  pvn: null,
+}
+
 export const FIRST_TRAINING_FREE = true
 
 // Каждая команда клуба: свои дисциплины, цены и расписание.
