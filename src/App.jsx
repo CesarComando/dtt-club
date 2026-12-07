@@ -7,6 +7,7 @@ import Home from './pages/Home.jsx'
 import InstallApp from './components/InstallApp.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { t } from './lib/i18n.jsx'
+import Requisites from './components/Requisites.jsx'
 // Страницы грузятся отдельно — первое открытие быстрее (главная не тянет код кабинета и CRM).
 const Login = lazy(() => import('./pages/Login.jsx'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword.jsx'))
@@ -100,6 +101,7 @@ export default function App() {
             {t('Сайт клуба')} · daugavpilstopteam.lv
           </a>
           <Link to="/privacy" className="inline-block py-3 hover:text-white">{t('Политика конфиденциальности')}</Link>
+          <Requisites />
         </footer>
       </main>
     </div>
