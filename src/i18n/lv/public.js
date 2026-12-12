@@ -7,6 +7,8 @@ export default {
   'Расписание': 'Grafiks',
   'Расписание и цены': 'Grafiks un cenas',
   'Первая тренировка —': 'Pirmais treniņš —',
+  'Акция': 'Akcija',
+  'Записаться на тренировку': 'Pieteikties treniņam',
   'бесплатно': 'bez maksas',
 
   // Вход

@@ -3,6 +3,7 @@ import { NavLink, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext.jsx'
 import { LangSwitch, lang, t } from '../lib/i18n.jsx'
 import { useChatUnread } from '../lib/chat.js'
+import logo from '../assets/logo-96.png'
 
 // Сканер с камерой грузится только по нажатию кнопки QR в таб-баре.
 const QrScanner = lazy(() => import('./QrScanner.jsx'))
@@ -82,10 +83,11 @@ export default function Navbar() {
       {/* Desktop: верхний навбар */}
       <header className="fixed inset-x-0 top-0 z-50 hidden border-b border-line bg-ink/95 backdrop-blur md:block">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
-          <Link to="/" className="flex items-center gap-2">
-            <span className="h-6 w-1.5 bg-accent" />
-            <span className="font-display text-lg uppercase tracking-widest">
-              Daugavpils <span className="text-accent">Top Team</span>
+          <Link to="/" className="flex items-center gap-3">
+            <img src={logo} alt="" width="40" height="40" className="h-10 w-10 rounded-md" />
+            <span className="font-display text-lg uppercase leading-none tracking-wider">
+              Daugavpils
+              <span className="block text-accent">Top Team</span>
             </span>
           </Link>
           <nav className="flex items-center gap-6">
@@ -110,8 +112,11 @@ export default function Navbar() {
                 {t('Выйти')}
               </button>
             ) : (
-              <Link to="/register" className="btn-primary !py-2">
-                {t('Записаться')}
+              <Link to="/register" className="btn-primary gap-2 !py-2.5 shadow-[0_0_24px_-6px] shadow-accent/80">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d={ICONS.schedule} />
+                </svg>
+                {t('Записаться на тренировку')}
               </Link>
             )}
           </nav>
@@ -120,7 +125,7 @@ export default function Navbar() {
 
       {/* Mobile: верхняя полоса с логотипом */}
       <header className="flex h-14 items-center gap-2 border-b border-line px-4 md:hidden">
-        <span className="h-5 w-1.5 bg-accent" />
+        <img src={logo} alt="" width="32" height="32" className="h-8 w-8 rounded" />
         <span className="font-display uppercase tracking-widest">
           DTT <span className="text-accent">&</span> Grappling
         </span>
