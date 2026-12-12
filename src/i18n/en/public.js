@@ -6,6 +6,8 @@ export default {
   'Расписание': 'Schedule',
   'Расписание и цены': 'Schedule and prices',
   'Первая тренировка —': 'First session —',
+  'Акция': 'Offer',
+  'Записаться на тренировку': 'Book a session',
   'бесплатно': 'free',
 
   'MMA дети': 'MMA kids',

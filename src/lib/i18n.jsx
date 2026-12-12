@@ -83,14 +83,14 @@ export function setLang(next) {
 /** Переключатель RU | LV | EN. */
 export function LangSwitch({ className = '' }) {
   return (
-    <div className={`inline-flex overflow-hidden rounded-md border border-line text-xs font-semibold ${className}`} role="group" aria-label="Valoda / Язык">
+    <div className={`inline-flex gap-0.5 rounded-lg border border-line bg-panel/60 p-0.5 text-xs font-semibold ${className}`} role="group" aria-label="Valoda / Язык">
       {Object.entries(LANGS).map(([id, label]) => (
         <button
           key={id}
           type="button"
           onClick={() => setLang(id)}
           aria-pressed={lang === id}
-          className={`min-h-10 min-w-10 px-3 py-2 ${lang === id ? 'bg-accent text-white' : 'text-neutral-400 hover:text-white'}`}
+          className={`min-h-9 min-w-10 rounded-md px-3 py-2 ${lang === id ? 'bg-accent text-white' : 'text-neutral-400 hover:text-white'}`}
         >
           {label}
         </button>
