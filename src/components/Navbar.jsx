@@ -1,8 +1,9 @@
 import { lazy, Suspense, useCallback, useState } from 'react'
-import { NavLink, Link, useNavigate } from 'react-router-dom'
+import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext.jsx'
 import { LangSwitch, lang, t } from '../lib/i18n.jsx'
 import { useChatUnread } from '../lib/chat.js'
+import { isYogaPath } from '../lib/yoga.js'
 
 // Сканер с камерой грузится только по нажатию кнопки QR в таб-баре.
 const QrScanner = lazy(() => import('./QrScanner.jsx'))
@@ -21,6 +22,7 @@ const ICONS = {
   diary: 'M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3zM18 20a2 2 0 0 0 2-2V7M8 8h6M8 12h6',
   gallery: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 16l5-5 4 4 3-3 6 6M15.5 9.5h.01',
   articles: 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7M9 8h3',
+  yoga: 'M12 20c-5 0-9-2.5-9-7 3 0 5 .8 6.5 2.3C8.5 11 9.8 7 12 4c2.2 3 3.5 7 2.5 11.3C16 13.8 18 13 21 13c0 4.5-4 7-9 7z',
   login: 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3',
   coach: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
   chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12zM8.5 12h.01M12 12h.01M15.5 12h.01',
@@ -33,6 +35,12 @@ const LINKS = [
   { to: '/articles', label: t('Статьи'), icon: 'articles' },
   { to: '/dashboard', label: t('Кабинет'), icon: 'profile' },
   { to: '/login', label: t('Вход'), icon: 'login' },
+]
+
+const YOGA_LINKS = [
+  { to: '/', label: t('Главная'), icon: 'home', end: true },
+  { to: '/yoga', label: t('Йога'), icon: 'yoga', end: true },
+  { to: '/yoga/trainer', label: t('Кабинет'), icon: 'profile' },
 ]
 
 // Друзья и чат: иконка с числом непрочитанных (и входящих заявок).
@@ -56,16 +64,19 @@ function ChatLink({ unread, className = '' }) {
 export default function Navbar() {
   const { user, profile, signOut } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   // Вошедшему пользователю вместо «Вход» показываем «Выйти».
-  const links = user ? LINKS.filter((l) => l.to !== '/login') : [...LINKS]
-  if (user)
+  // Тренер по йоге (слой 55): только йога — экраны единоборств ему не нужны.
+  const yogaTrainer = profile?.role === 'yoga'
+  const links = yogaTrainer ? [...YOGA_LINKS] : user ? LINKS.filter((l) => l.to !== '/login') : [...LINKS]
+  if (user && !yogaTrainer)
     links.splice(3, 0, { to: '/diary', label: t('Дневник'), short: lang === 'lv' ? 'Dienasgr.' : null, icon: 'diary' }, { to: '/gallery', label: t('Галерея'), icon: 'gallery' })
   // Ссылку на CRM видит только тренер; спортсменам панель по-прежнему не видна.
   const staff = ['admin', 'coach'].includes(profile?.role)
   if (staff) links.push({ to: '/admin', label: t('Тренер'), icon: 'coach' })
   // Ученик отмечается по QR: круглая кнопка в середине нижнего меню (тренер код показывает, а не сканирует).
-  const canScan = Boolean(user && profile && !staff)
-  const unread = useChatUnread(user && profile ? user.id : null)
+  const canScan = Boolean(user && profile && !staff && !yogaTrainer)
+  const unread = useChatUnread(user && profile && !yogaTrainer ? user.id : null)
   const [scanning, setScanning] = useState(false)
   const closeScanner = useCallback(() => setScanning(false), [])
   const scanAt = canScan ? Math.min(2, links.length) : -1
@@ -90,7 +101,7 @@ export default function Navbar() {
           </Link>
           <nav className="flex items-center gap-6">
             <LangSwitch />
-            {user && <ChatLink unread={unread} />}
+            {user && !yogaTrainer && <ChatLink unread={unread} />}
             {links.map((l) => (
               <NavLink
                 key={l.to}
@@ -109,7 +120,7 @@ export default function Navbar() {
               <button onClick={onSignOut} className="btn-outline !py-2">
                 {t('Выйти')}
               </button>
-            ) : (
+            ) : isYogaPath(pathname) ? null : (
               <Link to="/register" className="btn-primary !py-2">
                 {t('Записаться')}
               </Link>
@@ -125,7 +136,7 @@ export default function Navbar() {
           DTT <span className="text-accent">&</span> Grappling
         </span>
         <LangSwitch className="ml-auto" />
-        {user && <ChatLink unread={unread} className="ml-3 p-1" />}
+        {user && !yogaTrainer && <ChatLink unread={unread} className="ml-3 p-1" />}
       </header>
 
       {/* Mobile: нижний таб-бар */}

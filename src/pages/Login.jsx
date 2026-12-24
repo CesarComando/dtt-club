@@ -31,6 +31,7 @@ export default function Login() {
       const user = await signInWithPhone(phone, password)
       if (coach) {
         const { data } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
+        if (data?.role === 'yoga') return navigate('/yoga/trainer', { replace: true })
         if (!['admin', 'coach'].includes(data?.role)) {
           await supabase.auth.signOut()
           throw new Error(t('Этот вход — только для тренеров. Выберите Grappling или MMA / K1.'))
@@ -116,6 +117,11 @@ export default function Login() {
       <p className="mt-4 text-center text-sm">
         <Link to="/reset" className="text-neutral-400 hover:text-white hover:underline">{t('Забыли пароль?')}</Link>
       </p>
+      {coach && (
+        <p className="mt-2 text-center text-sm">
+          <Link to="/yoga/trainer" className="text-neutral-400 hover:text-white hover:underline">{t('Вход для тренера по йоге')}</Link>
+        </p>
+      )}
       {!coach && (
         <p className="mt-2 text-center text-sm text-neutral-400">
           {t('Нет аккаунта?')}{' '}

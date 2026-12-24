@@ -6,6 +6,9 @@ const tr = (s) => S[s] ?? s
 const T = '(\\d{2}\\.\\d{2} \\d{2}:\\d{2})' // DD.MM HH:MI
 
 export default [
+  // Йога (слой 55): время в зале занято
+  [/^В это время в зале тренировка клуба \((.+)\)\. Выберите другое время$/, (x) => `Šajā laikā zālē ir kluba treniņš (${x}). Izvēlieties citu laiku`],
+  [/^В это время уже есть занятие йогой \((.+)\)\. Выберите другое время$/, (x) => `Šajā laikā jau ir jogas nodarbība (${x}). Izvēlieties citu laiku`],
   // SQL: raise exception 'Мест нет: записано % из %'
   [/^Мест нет: записано (\d+) из (\d+)$/, (a, b) => `Vietu nav: pieteikušies ${a} no ${b}`],
 

@@ -51,3 +51,48 @@ video {
   -webkit-user-drag: none;
   user-select: none;
 }
+
+/* Раздел «Йога»: те же классы, но светлые спокойные цвета. Класс yoga на <html> ставит App.jsx.
+   «white» здесь — основной цвет текста, «ink» — фон (как и в тёмной теме клуба). */
+.yoga {
+  color-scheme: light;
+  --color-accent: #8a5d42;
+  --color-accent-dark: #704a34;
+  --color-ink: #f6efe4;
+  --color-panel: #fffbf5;
+  --color-line: #e2d3bd;
+  --color-white: #43362a;
+  --color-neutral-100: #43362a;
+  --color-neutral-200: #4b3d30;
+  --color-neutral-300: #5a4a3b;
+  --color-neutral-400: #695746;
+  --color-neutral-500: #746250;
+  --font-display: "Lora", Georgia, serif;
+}
+.yoga :is(h1, h2, h3),
+.yoga-card h2 {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.yoga :is(.btn-primary, .btn-outline) {
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.yoga .btn-outline { border-color: var(--color-line); }
+.yoga .card { border-radius: 1.5rem; }
+.yoga .input { border-radius: 1rem; }
+.yoga .label { text-transform: none; letter-spacing: 0; font-size: 0.875rem; }
+.yoga .bg-accent { color: #fffbf5; }
+.yoga .btn-primary { color: #fffbf5; }
+/* Карточка на тёмной главной — уже в цветах йоги. */
+.yoga-card {
+  display: block;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: #fffbf5;
+  color: #43362a;
+}
+.yoga-card h2 { font-family: "Lora", Georgia, serif; }

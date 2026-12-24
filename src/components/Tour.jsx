@@ -117,7 +117,7 @@ export default function Tour() {
 
   // Предложить один раз — когда профиль загрузился и человек не на входе/регистрации.
   useEffect(() => {
-    if (!uid || !profile || mode) return
+    if (!uid || !profile || mode || profile.role === 'yoga') return // тренеру по йоге — не про единоборства
     if (['/login', '/register'].includes(pathname)) return
     if (readDone(uid)) return
     const id = setTimeout(() => setMode('offer'), 1200)

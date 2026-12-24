@@ -6,7 +6,7 @@ import { useAuth } from '../lib/AuthContext.jsx'
 // Политика конфиденциальности (APP_PASSPORT §5: обязательна до публикации в сторах).
 // Текст — по GDPR (Регламент ЕС 2016/679). Реквизиты клуба и контакт — в CONTACT.
 // При изменении обработки данных — обновить текст и дату.
-const UPDATED = t('7 ноября 2026 г.')
+const UPDATED = t('24 декабря 2026 г.')
 const CONTACT = 'danilasppc@gmail.com'
 
 function Section({ title, children }) {
@@ -68,6 +68,7 @@ function BodyRu() {
           <li><b>Список учеников клуба</b> — тренер ведёт учёт учеников и их оплат (имя, направление, телефон, если вы его давали, оплаты переводом по банковской выписке). Если вы зарегистрируетесь в приложении, тренер связывает эту запись с вашим аккаунтом.</li>
           <li><b>Уведомления</b> — об отмене, переносе или смене зала тренировки, на которую вы (или ваш ребёнок) записаны.</li>
           <li><b>Заявка на пробную тренировку</b> (без регистрации) — имя, телефон, направление, возраст и удобное время, если вы их указали. Нужна только чтобы тренер связался с вами; видит только тренер.</li>
+          <li><b>Запись на йогу</b> (без регистрации) — имя, телефон, занятие и отметка, что вы пришли. Видят только тренер по йоге, который ведёт это занятие, и руководитель клуба.</li>
         </ul>
         <p>
           Основания: исполнение договора об оказании спортивных услуг, законный интерес клуба (учёт посещаемости
@@ -103,7 +104,7 @@ function BodyRu() {
           записи на тренировки, параметры тела, дневник, приёмы, оценки (поставленные вами и вам), друзья и переписка, фото и видео
           в галерее. Сведения о платежах хранятся в Stripe, в учёте клуба и у бухгалтера столько, сколько требует
           закон Латвии о бухгалтерском учёте. Заявки на пробную тренировку удаляются автоматически через
-          180 дней (или раньше — по вашей просьбе).
+          180 дней (или раньше — по вашей просьбе). Записи на йогу удаляются через 180 дней после занятия.
         </p>
       </Section>
 
@@ -145,6 +146,7 @@ function BodyLv() {
           <li><b>Kluba audzēkņu saraksts</b> — treneris uzskaita audzēkņus un viņu maksājumus (vārds, virziens, tālrunis, ja esat to norādījuši, pārskaitījumi pēc bankas izraksta). Ja reģistrējaties lietotnē, treneris sasaista šo ierakstu ar jūsu kontu.</li>
           <li><b>Paziņojumi</b> — par tāda treniņa atcelšanu, pārcelšanu vai zāles maiņu, uz kuru esat pieteicies jūs (vai jūsu bērns).</li>
           <li><b>Pieteikums izmēģinājuma treniņam</b> (bez reģistrācijas) — vārds, tālrunis, virziens, vecums un ērtākais laiks, ja tos norādījāt. Nepieciešams tikai, lai treneris ar jums sazinātos; to redz tikai treneris.</li>
+          <li><b>Pieteikšanās jogai</b> (bez reģistrācijas) — vārds, tālrunis, nodarbība un atzīme, ka esat bijis. Redz tikai jogas treneris, kurš vada šo nodarbību, un kluba vadītājs.</li>
         </ul>
         <p>
           Apstrādes tiesiskais pamats: sporta pakalpojumu līguma izpilde, kluba leģitīmās intereses (apmeklējumu
@@ -180,7 +182,7 @@ function BodyLv() {
           pieteikumi treniņiem, ķermeņa parametri, dienasgrāmata, tehnikas, vērtējumi (jūsu dotie un jums dotie), draugi un sarakste, foto
           un video galerijā. Informācija par maksājumiem tiek glabāta Stripe, kluba uzskaitē un pie grāmatveža tik
           ilgi, cik to prasa Latvijas grāmatvedības likums. Pieteikumi izmēģinājuma treniņam tiek automātiski dzēsti
-          pēc 180 dienām (vai agrāk — pēc jūsu lūguma).
+          pēc 180 dienām (vai agrāk — pēc jūsu lūguma). Pieteikumi jogai tiek dzēsti 180 dienas pēc nodarbības.
         </p>
       </Section>
 
@@ -222,6 +224,7 @@ function BodyEn() {
           <li><b>Club student list</b> — the coach keeps a record of students and their payments (name, discipline, phone if you gave it, bank transfers from the bank statement). If you register in the app, the coach links this record to your account.</li>
           <li><b>Notifications</b> — about cancellation, rescheduling or a change of gym for a session that you (or your child) booked.</li>
           <li><b>Trial session request</b> (without registration) — name, phone, discipline, age and preferred time, if you entered them. Used only so the coach can contact you; only the coach sees it.</li>
+          <li><b>Yoga booking</b> (no account) — name, phone, class and whether you came. Seen only by the yoga teacher who runs that class and the club manager.</li>
         </ul>
         <p>
           Legal basis: performance of the sports services contract, the club's legitimate interest (recording attendance
@@ -257,7 +260,7 @@ function BodyEn() {
           session bookings, body stats, diary, techniques, ratings (given by you and to you), friends and messages, photos and videos
           in the gallery are deleted immediately. Payment information is kept in Stripe, in the club records and by the accountant for
           as long as the Latvian accounting law requires. Trial session requests are deleted automatically after
-          180 days (or earlier at your request).
+          180 days (or earlier at your request). Yoga bookings are deleted 180 days after the class.
         </p>
       </Section>
 
