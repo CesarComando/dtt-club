@@ -40,7 +40,7 @@ export async function loadYogaCabinet() {
 
 const weekdayOf = (date) => new Date(`${date}T12:00:00Z`).getUTCDay() || 7
 
-/** Занятия по датам: ближайшие 14 дней и прошедшие за 30 дней (прошедшие — только где были записи). */
+/** Занятия по датам: ближайшие 14 дней и прошедшие за 30 дней (чтобы отметить тех, кто пришёл без записи). */
 export function byDates({ classes, skips, bookings }) {
   const key = (id, date) => `${id}|${date}`
   const skipped = new Set(skips.map((s) => key(s.class_id, s.class_date)))
@@ -54,8 +54,9 @@ export function byDates({ classes, skips, bookings }) {
     const date = daysFromNow(n)
     for (const c of classes) {
       const list = people.get(key(c.id, date)) ?? []
-      // Прошедшее и убранное из расписания показываем, только если туда кто-то записывался
-      const planned = n >= 0 && c.active && weekdayOf(date) === c.weekday
+      // Убранное из расписания и отменённое в прошлом показываем, только если туда кто-то записывался
+      const planned = c.active && weekdayOf(date) === c.weekday
+        && (n >= 0 || (date >= iso(new Date(c.created_at)) && !skipped.has(key(c.id, date))))
       if (!planned && !list.length) continue
       all.push({ cls: c, date, people: list, cancelled: skipped.has(key(c.id, date)) })
     }
@@ -64,6 +65,31 @@ export function byDates({ classes, skips, bookings }) {
   const now = today()
   return { upcoming: all.filter((x) => x.date >= now), past: all.filter((x) => x.date < now).reverse() }
 }
+
+// ---- Ученики (слой 57) ----
+/** Карточки с числом посещений, по имени. */
+export async function loadClients() {
+  const [clients, stats] = await Promise.all([
+    supabase.from('yoga_clients').select('*').order('name'),
+    supabase.rpc('yoga_client_stats'),
+  ])
+  const by = new Map(must(stats).map((x) => [x.client_id, x]))
+  return must(clients).map((c) => ({ ...c, visits: by.get(c.id)?.visits ?? 0, last_visit: by.get(c.id)?.last_visit ?? null }))
+}
+/** Последние 100 записей ученика: пришёл или нет. */
+export const loadVisits = async (clientId) =>
+  must(await supabase.from('yoga_bookings').select('id, class_id, class_date, attended').eq('client_id', clientId)
+    .order('class_date', { ascending: false }).limit(100))
+export async function saveClient(f) {
+  const row = { name: f.name.trim(), phone: f.phone, note: f.note }
+  const q = f.id
+    ? supabase.from('yoga_clients').update(row).eq('id', f.id)
+    : supabase.from('yoga_clients').insert({ ...row, trainer_id: f.trainer_id })
+  return must(await q.select().single())
+}
+export const removeClient = async (id) => must(await supabase.from('yoga_clients').delete().eq('id', id))
+export const addVisitor = (classId, date, clientId) =>
+  rpc('yoga_add_visitor', { p_class: classId, p_date: date, p_client: clientId })
 
 export const setAttended = async (id, attended) =>
   must(await supabase.from('yoga_bookings').update({ attended }).eq('id', id))
