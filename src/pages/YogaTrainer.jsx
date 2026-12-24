@@ -192,7 +192,7 @@ function DateCard({ x, run, busy }) {
         <ul className="mt-3 divide-y divide-line border-y border-line">
           {people.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-[1_1_9rem]">
                 <p className="break-words font-semibold">{p.name}</p>
                 <a href={`tel:+${p.phone}`} className="text-sm text-neutral-400 underline">{prettyPhone(p.phone)}</a>
               </div>
