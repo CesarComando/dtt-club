@@ -5,6 +5,9 @@ const tr = (s) => S[s] ?? s
 const T = '(\\d{2}\\.\\d{2} \\d{2}:\\d{2})' // DD.MM HH:MI
 
 export default [
+  // Йога (слой 55): время в зале занято
+  [/^В это время в зале тренировка клуба \((.+)\)\. Выберите другое время$/, (x) => `The club has a training at this time (${x}). Choose another time`],
+  [/^В это время уже есть занятие йогой \((.+)\)\. Выберите другое время$/, (x) => `There is already a yoga class at this time (${x}). Choose another time`],
   [/^Мест нет: записано (\d+) из (\d+)$/, (a, b) => `No places left: ${a} of ${b} booked`],
   [
     /^Лимит (\d+) вопросов на сегодня\. Завтра можно снова, а срочное — тренеру в WhatsApp\.$/,

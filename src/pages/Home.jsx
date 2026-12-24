@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { CLUB, TEAMS, FIRST_TRAINING_FREE } from '../data/club.js'
 import TeamCard from '../components/TeamCard.jsx'
 import HomeEvents from '../components/HomeEvents.jsx'
+import HomeYoga from '../components/HomeYoga.jsx'
 import { useAuth } from '../lib/AuthContext.jsx'
 import { t } from '../lib/i18n.jsx'
 
@@ -53,6 +54,8 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      <HomeYoga />
     </div>
   )
 }

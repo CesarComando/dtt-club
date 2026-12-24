@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { getRank, hasRanks, RANKS, DISCIPLINES, TRAININGS_PER_YEAR } from '../lib/ranks.js'
 import { useAuth } from '../lib/AuthContext.jsx'
 import { isSupabaseConfigured } from '../lib/supabaseClient.js'
@@ -314,6 +314,7 @@ export default function Dashboard() {
     return <Centered><p className="text-neutral-400">{t('Supabase не настроен — заполните .env')}</p></Centered>
   }
 
+  if (profile?.role === 'yoga') return <Navigate to="/yoga/trainer" replace />
   if (loading) {
     return (
       <Centered>

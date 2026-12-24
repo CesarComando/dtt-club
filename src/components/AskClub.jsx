@@ -51,7 +51,7 @@ async function prices() {
 }
 
 export default function AskClub() {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState(null) // { q, a }
@@ -64,7 +64,7 @@ export default function AskClub() {
   }, [open])
 
   // Только для вошедших; в панели тренера и на экране отметки кнопка не нужна.
-  if (!user || pathname.startsWith('/admin') || pathname.startsWith('/checkin') || pathname.startsWith('/chat/')) return null
+  if (!user || profile?.role === 'yoga' || pathname.startsWith('/admin') || pathname.startsWith('/checkin') || pathname.startsWith('/chat/')) return null
 
   const LIVE = [
     [t('До какого числа мой абонемент?'), () => myMembership(user.id)],

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useLayoutEffect } from 'react'
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
 import OfflineBanner from './components/OfflineBanner.jsx'
 import Navbar from './components/Navbar.jsx'
@@ -7,6 +7,7 @@ import Home from './pages/Home.jsx'
 import InstallApp from './components/InstallApp.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { t } from './lib/i18n.jsx'
+import { isYogaPath } from './lib/yoga.js'
 import Requisites from './components/Requisites.jsx'
 // Страницы грузятся отдельно — первое открытие быстрее (главная не тянет код кабинета и CRM).
 const Login = lazy(() => import('./pages/Login.jsx'))
@@ -35,9 +36,17 @@ const Chat = lazy(() => import('./pages/Chat.jsx'))
 // Игры для ума из GRAPPLING WORLD (шахматы, шашки, судоку, реакция) — открыты всем, без входа.
 const Games = lazy(() => import('./pages/Games.jsx'))
 const Events = lazy(() => import('./pages/Events.jsx'))
+const Yoga = lazy(() => import('./pages/Yoga.jsx'))
+const YogaTrainer = lazy(() => import('./pages/YogaTrainer.jsx'))
 
 export default function App() {
   const { pathname } = useLocation()
+  // Раздел йоги — белый с аква-тоном (index.css → .yoga), остальное приложение тёмное.
+  const yoga = isYogaPath(pathname)
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('yoga', yoga)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', yoga ? '#ffffff' : '#0a0a0a')
+  }, [yoga])
   return (
     <div className="min-h-dvh">
       <ErrorBoundary silent>
@@ -45,8 +54,9 @@ export default function App() {
       </ErrorBoundary>
       <ErrorBoundary silent>
         <Suspense fallback={null}>
-          <AskClub />
-          <Tour />
+          {/* В йоге подсказки про единоборства не нужны */}
+          {!yoga && <AskClub />}
+          {!yoga && <Tour />}
         </Suspense>
       </ErrorBoundary>
       {/* pb-40 — место под нижний таб-бар и кнопку «Спросить» на мобильных */}
@@ -79,6 +89,9 @@ export default function App() {
           <Route path="/chat/:id" element={<Chat />} />
           <Route path="/games" element={<Games />} />
           <Route path="/events" element={<Events />} />
+          {/* Йога: раздел для гостей и отдельный вход тренера по йоге (слой 55) */}
+          <Route path="/yoga" element={<Yoga />} />
+          <Route path="/yoga/trainer" element={<YogaTrainer />} />
           <Route path="/privacy" element={<Privacy />} />
           {/* Заявка на бесплатную пробную тренировку — без входа (кнопка на сайте клуба) */}
           <Route path="/trial" element={<Trial />} />

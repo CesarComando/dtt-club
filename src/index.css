@@ -51,3 +51,66 @@ video {
   -webkit-user-drag: none;
   user-select: none;
 }
+
+/* Раздел «Йога»: те же классы, но белый фон и аква-тон. Класс yoga на <html> ставит App.jsx.
+   «white» здесь — основной цвет текста, «ink» — фон (как и в тёмной теме клуба). */
+.yoga {
+  color-scheme: light;
+  --color-accent: #0a6c77;
+  --color-accent-dark: #07535c;
+  --color-ink: #ffffff;
+  --color-panel: #f1fafa;
+  --color-line: #c8e4e5;
+  --color-white: #11353b;
+  --color-neutral-100: #11353b;
+  --color-neutral-200: #1c4249;
+  --color-neutral-300: #2c525a;
+  --color-neutral-400: #456870;
+  --color-neutral-500: #54757c;
+  --font-sans: "Commissioner", system-ui, sans-serif;
+  --font-display: "Commissioner", system-ui, sans-serif;
+}
+.yoga :is(h1, h2, h3),
+.yoga-card h2 {
+  font-weight: 300;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+.yoga h3 { font-weight: 600; letter-spacing: 0; }
+.yoga :is(.btn-primary, .btn-outline) {
+  border-radius: 999px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.yoga .btn-outline { border-color: #8fc4c8; }
+.yoga .card { border-radius: 1.25rem; border-color: transparent; }
+.yoga .input { border-radius: 0.75rem; border-color: #8fb9bd; }
+.yoga .label { text-transform: none; letter-spacing: 0; font-size: 0.875rem; }
+.yoga :is(.bg-accent, .btn-primary) { color: #ffffff; }
+.yoga :focus-visible { outline: 3px solid #0a6c77; outline-offset: 2px; }
+/* Одно движение на весь раздел: круги в шапке «дышат» — 5 с вдох, 5 с выдох. */
+.yoga-breath .rings {
+  transform-origin: 200px 134px;
+  animation: yoga-breath 5s ease-in-out infinite alternate;
+}
+@media (min-width: 640px) {
+  .yoga-breath { mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); }
+}
+@keyframes yoga-breath {
+  from { transform: scale(0.9); }
+  to { transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yoga-breath .rings { animation: none; }
+}
+/* Карточка на тёмной главной — уже в цветах йоги. */
+.yoga-card {
+  display: block;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #ffffff;
+  color: #11353b;
+  font-family: "Commissioner", system-ui, sans-serif;
+}
+.yoga-card h2 { font-family: inherit; }
