@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext.jsx'
-import { signInWithPhone } from '../lib/auth.js'
-import { changeMyPassword, resetMemberPassword } from '../lib/password.js'
+import { sessionTime } from '../lib/booking.js'
 import { prettyPhone, waLink } from '../lib/coach.js'
 import { friendlyError } from '../lib/offline.js'
-import { supabase } from '../lib/supabaseClient.js'
 import { WEEK_DAYS } from '../data/club.js'
 import {
-  byDates, cancelDate, createYogaTrainer, hm, loadYogaCabinet, removeBooking, removeClass, restoreDate,
-  saveClass, saveYogaProfile, setAttended, setTrainerActive, today,
+  byDates, cancelDate, createYogaTrainer, hm, loadHall, loadYogaCabinet, removeBooking, removeClass, restoreDate,
+  saveClass, saveYogaProfile, setAttended, setTrainerActive, setYogaPin, signInWithPin, today,
 } from '../lib/yoga.js'
-import { locale, t } from '../lib/i18n.jsx'
+import { locale, t, tData } from '../lib/i18n.jsx'
 import PasswordInput from '../components/PasswordInput.jsx'
 
 // Отдельный вход и кабинет тренера по йоге. Пускаем role = 'yoga' и главного тренера.
@@ -31,9 +29,16 @@ export default function YogaTrainer() {
   return <LoginForm error={error} setError={setError} />
 }
 
+// Поле пин-кода: 6 цифр, цифровая клавиатура, «глаз».
+function PinInput({ id, value, onChange, ...props }) {
+  return (
+    <PasswordInput id={id} required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} title={t('6 цифр')} value={value}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))} {...props} />
+  )
+}
+
 function LoginForm({ error, setError }) {
-  const [phone, setPhone] = useState('')
-  const [password, setPassword] = useState('')
+  const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
 
   const submit = async (e) => {
@@ -41,13 +46,9 @@ function LoginForm({ error, setError }) {
     setError('')
     setBusy(true)
     try {
-      const user = await signInWithPhone(phone, password)
-      const { data, error: roleError } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
-      if (roleError || !['yoga', 'admin'].includes(data?.role)) {
-        await supabase.auth.signOut()
-        throw roleError ?? new Error(t('Этот вход — только для тренера по йоге.'))
-      }
+      await signInWithPin(pin)
     } catch (err) {
+      setPin('')
       setError(friendlyError(err))
     } finally {
       setBusy(false)
@@ -57,21 +58,18 @@ function LoginForm({ error, setError }) {
   return (
     <div className="mx-auto max-w-sm">
       <h1 className="text-3xl">{t('Кабинет тренера по йоге')}</h1>
-      <p className="mt-2 text-sm text-neutral-400">{t('Ваши занятия и записавшиеся на них. Логин и пароль даёт руководитель клуба.')}</p>
+      <p className="mt-2 text-sm text-neutral-400">{t('Введите пин-код. Его даёт руководитель клуба, потом код можно сменить в кабинете.')}</p>
       <form className="card mt-6 space-y-4" onSubmit={submit}>
         <div>
-          <label className="label" htmlFor="yt-phone">{t('Номер телефона')}</label>
-          <input id="yt-phone" type="tel" className="input" required autoComplete="username" placeholder="2X XXX XXX" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        </div>
-        <div>
-          <label className="label" htmlFor="yt-pass">{t('Пароль')}</label>
-          <PasswordInput id="yt-pass" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <label className="label" htmlFor="yt-pin">{t('Пин-код')}</label>
+          <PinInput id="yt-pin" autoFocus autoComplete="current-password" className="input text-center text-2xl tracking-[0.4em]" value={pin} onChange={setPin} />
         </div>
         {error && <p role="alert" className="text-sm font-semibold text-accent">{error}</p>}
         <button type="submit" disabled={busy} className="btn-primary w-full disabled:opacity-60">{busy ? t('Входим…') : t('Войти')}</button>
       </form>
-      <p className="mt-4 text-center text-sm">
-        <Link to="/yoga" className="inline-block py-3 text-neutral-400 underline">{t('К расписанию йоги')}</Link>
+      <p className="mt-4 flex flex-col items-center text-sm">
+        <Link to="/yoga" className="py-3 text-neutral-400 underline">{t('К расписанию йоги')}</Link>
+        <Link to="/login?next=/yoga/trainer" className="py-3 text-neutral-400 underline">{t('Я главный тренер — войти по телефону')}</Link>
       </p>
     </div>
   )
@@ -90,7 +88,14 @@ function Cabinet({ me }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const load = useCallback(() => loadYogaCabinet().then(setData).catch((e) => setError(friendlyError(e))), [])
+  const load = useCallback(async () => {
+    try {
+      const [cabinet, hall] = await Promise.all([loadYogaCabinet(), loadHall().catch(() => null)])
+      setData({ ...cabinet, hall })
+    } catch (e) {
+      setError(friendlyError(e))
+    }
+  }, [])
   useEffect(() => {
     load()
   }, [load])
@@ -143,6 +148,8 @@ function Cabinet({ me }) {
             {dates.upcoming.map((x) => <DateCard key={`${x.cls.id}|${x.date}`} x={x} run={run} busy={busy} />)}
           </section>
 
+          {data.hall && <Hall items={data.hall} />}
+
           <Classes classes={data.classes.filter((c) => c.active)} trainers={active} me={me} admin={admin} run={run} busy={busy} />
 
           {dates.past.length > 0 && (
@@ -155,7 +162,7 @@ function Cabinet({ me }) {
           )}
 
           {mine && <About key={mine.profile_id} me={mine} run={run} busy={busy} />}
-          {!admin && <Password />}
+          {!admin && <Pin me={me} run={run} busy={busy} />}
         </>
       )}
     </div>
@@ -343,49 +350,81 @@ function About({ me, run, busy }) {
   )
 }
 
-function Password() {
+function Pin({ me, run, busy }) {
   const [value, setValue] = useState('')
-  const [msg, setMsg] = useState('')
+  const [saved, setSaved] = useState(false)
   const submit = async (e) => {
     e.preventDefault()
-    setMsg('')
-    try {
-      await changeMyPassword(value)
+    setSaved(false)
+    if (await run(() => setYogaPin(me.id, value))) {
       setValue('')
-      setMsg(t('Пароль изменён'))
-    } catch (err) {
-      setMsg(friendlyError(err))
+      setSaved(true)
     }
   }
   return (
     <form className="card space-y-4" onSubmit={submit}>
-      <h2 className="text-2xl">{t('Сменить пароль')}</h2>
+      <h2 className="text-2xl">{t('Сменить пин-код')}</h2>
       <div>
-        <label className="label" htmlFor="yp-new">{t('Новый пароль (минимум 8 символов)')}</label>
-        <PasswordInput id="yp-new" required minLength={8} autoComplete="new-password" value={value} onChange={(e) => setValue(e.target.value)} />
+        <label className="label" htmlFor="yp-new">{t('Новый пин-код, 6 цифр')}</label>
+        <PinInput id="yp-new" autoComplete="new-password" value={value} onChange={setValue} />
       </div>
-      <button type="submit" className="btn-outline w-full">{t('Сменить пароль')}</button>
-      {msg && <p role="status" className="text-sm font-semibold">{msg}</p>}
+      <button type="submit" disabled={busy} className="btn-outline w-full">{t('Сменить пин-код')}</button>
+      {saved && <p role="status" className="text-sm font-semibold">{t('Пин-код изменён. Входите теперь с новым.')}</p>}
     </form>
+  )
+}
+
+const rigaDay = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Riga' })
+
+// Зал на 7 дней: тренировки клуба и йога рядом — видно, когда свободно.
+function Hall({ items }) {
+  const days = [...Array(7)].map((_, n) => rigaDay(Date.now() + n * 864e5))
+  return (
+    <section>
+      <h2 className="text-2xl">{t('Зал на неделю')}</h2>
+      <p className="mt-1 text-sm text-neutral-400">{t('Тренировки клуба и йога. В остальное время зал свободен.')}</p>
+      <ul className="mt-4">
+        {days.map((day) => {
+          const list = items.filter((x) => rigaDay(x.starts_at) === day)
+          return (
+            <li key={day} className="border-t border-line py-3 sm:grid sm:grid-cols-[13rem_1fr] sm:gap-4">
+              <p className="font-semibold">{dayText(day)}</p>
+              {list.length === 0 && <p className="mt-1 text-sm text-neutral-400 sm:mt-0">{t('Свободно весь день')}</p>}
+              {list.length > 0 && (
+                <ul className="mt-1 space-y-1 sm:mt-0">
+                  {list.map((x) => (
+                    <li key={`${x.kind}|${x.starts_at}|${x.title}`} className="flex gap-3 text-sm">
+                      <span className="w-24 shrink-0 tabular-nums">{sessionTime(x)}</span>
+                      <span className={x.kind === 'yoga' ? 'font-semibold text-accent' : 'text-neutral-300'}>
+                        {x.kind === 'yoga' ? `${t('Йога')}: ${x.title}` : tData(x.title)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 
 // Только главный тренер: дать или закрыть доступ.
 function Trainers({ list, run, busy }) {
-  const EMPTY = { name: '', phone: '', password: '' }
-  const [form, setForm] = useState(null)
+  const [form, setForm] = useState(null) // { id?, name, pin }: id есть — меняем пин-код
   const [note, setNote] = useState('')
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const submit = async (e) => {
     e.preventDefault()
-    if (await run(() => createYogaTrainer(form))) {
-      setNote(t('Готово. Передайте тренеру номер {phone} и пароль, который вы придумали. Вход: раздел «Йога» → «Вход для тренера по йоге».', { phone: form.phone }))
+    if (await run(() => (form.id ? setYogaPin(form.id, form.pin) : createYogaTrainer(form)))) {
+      setNote(t('Готово. Передайте тренеру пин-код. Вход: раздел «Йога» → «Вход для тренера по йоге».'))
       setForm(null)
     }
   }
-  const reset = (x) =>
-    window.confirm(t('Выдать новый пароль: {name}? Старый перестанет работать.', { name: x.display_name })) &&
-    run(async () => setNote(t('Новый пароль для {name}: {password}', { name: x.display_name, password: await resetMemberPassword(x.profile_id) })))
+  const open = (f) => {
+    setNote('')
+    setForm(f)
+  }
 
   return (
     <section className="space-y-3">
@@ -396,7 +435,7 @@ function Trainers({ list, run, busy }) {
             {x.display_name} {!x.active && <span className="font-normal text-neutral-400">· {t('доступ закрыт')}</span>}
           </p>
           <div className="flex gap-4 text-sm">
-            <button type="button" disabled={busy} className="py-2 text-accent underline" onClick={() => reset(x)}>{t('Новый пароль')}</button>
+            <button type="button" disabled={busy} className="py-2 text-accent underline" onClick={() => open({ id: x.profile_id, name: x.display_name, pin: '' })}>{t('Новый пин-код')}</button>
             <button type="button" disabled={busy} className="py-2 text-neutral-400 underline"
               onClick={() => (!x.active || window.confirm(t('Закрыть доступ: {name}? Занятия пропадут из расписания.', { name: x.display_name }))) && run(() => setTrainerActive(x.profile_id, !x.active))}>
               {x.active ? t('Закрыть доступ') : t('Вернуть доступ')}
@@ -406,23 +445,23 @@ function Trainers({ list, run, busy }) {
       ))}
       {note && <p role="status" className="card text-sm font-semibold">{note}</p>}
       {!form ? (
-        <button type="button" onClick={() => { setNote(''); setForm(EMPTY) }} className="btn-outline w-full">{t('Добавить тренера по йоге')}</button>
+        <button type="button" onClick={() => open({ name: '', pin: '' })} className="btn-outline w-full">{t('Добавить тренера по йоге')}</button>
       ) : (
         <form onSubmit={submit} className="card space-y-4" autoComplete="off">
+          {form.id ? (
+            <p className="font-semibold">{form.name}</p>
+          ) : (
+            <div>
+              <label className="label" htmlFor="yn-name">{t('Имя и фамилия')}</label>
+              <input id="yn-name" className="input" required minLength={2} maxLength={80} value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
+            </div>
+          )}
           <div>
-            <label className="label" htmlFor="yn-name">{t('Имя и фамилия')}</label>
-            <input id="yn-name" className="input" required minLength={2} maxLength={80} value={form.name} onChange={set('name')} />
-          </div>
-          <div>
-            <label className="label" htmlFor="yn-phone">{t('Телефон — это логин')}</label>
-            <input id="yn-phone" type="tel" className="input" required placeholder="2X XXX XXX" value={form.phone} onChange={set('phone')} />
-          </div>
-          <div>
-            <label className="label" htmlFor="yn-pass">{t('Пароль для первого входа (минимум 8 символов)')}</label>
-            <PasswordInput id="yn-pass" required minLength={8} autoComplete="new-password" value={form.password} onChange={set('password')} />
+            <label className="label" htmlFor="yn-pin">{form.id ? t('Новый пин-код, 6 цифр') : t('Пин-код для входа, 6 цифр')}</label>
+            <PinInput id="yn-pin" autoComplete="new-password" value={form.pin} onChange={(pin) => setForm((f) => ({ ...f, pin }))} />
           </div>
           <div className="flex gap-2">
-            <button type="submit" disabled={busy} className="btn-primary flex-1 disabled:opacity-60">{t('Дать доступ')}</button>
+            <button type="submit" disabled={busy} className="btn-primary flex-1 disabled:opacity-60">{form.id ? t('Сохранить') : t('Дать доступ')}</button>
             <button type="button" onClick={() => setForm(null)} className="btn-outline">{t('Отмена')}</button>
           </div>
         </form>

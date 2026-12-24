@@ -2,7 +2,6 @@
 // Гость записывается без аккаунта; тренер по йоге видит только свои занятия — это проверяет база.
 import { createClient } from '@supabase/supabase-js'
 import { supabase, isSupabaseConfigured } from './supabaseClient.js'
-import { phoneToEmail, normalizePhone } from './auth.js'
 import { t } from './i18n.jsx'
 
 const must = ({ data, error }) => {
@@ -97,24 +96,40 @@ export const saveYogaProfile = (id, f) =>
   rpc('yoga_save_profile', { p_trainer: id, p_name: f.display_name, p_bio: f.bio, p_phone: f.contact_phone })
 export const setTrainerActive = (id, active) => rpc('yoga_set_trainer_active', { p_trainer: id, p_active: active })
 
+// ---- Пин-код (слой 56) ----
+/** Вход по пин-коду: код проверяет база и выдаёт одноразовые данные для входа. */
+export async function signInWithPin(pin) {
+  if (!isSupabaseConfigured) throw new Error(t('Supabase не настроен — заполните .env'))
+  const row = (await rpc('yoga_pin_login', { p_pin: pin }))?.[0]
+  if (!row) throw new Error(t('Неверный пин-код'))
+  must(await supabase.auth.signInWithPassword({ email: row.login, password: row.secret }))
+}
+export const setYogaPin = (trainerId, pin) => rpc('yoga_set_pin', { p_trainer: trainerId, p_pin: pin })
+/** Что идёт в зале ближайшие 7 дней: клуб и йога. */
+export const loadHall = () => rpc('yoga_hall_schedule')
+
+let unfinished = null // аккаунт создан, а назначить не вышло (например, пин-код слишком простой)
+
 /**
- * Главный тренер создаёт вход тренеру по йоге. Аккаунт создаётся во временном клиенте,
- * поэтому сам главный тренер остаётся в своём. Если прошлая попытка оборвалась на середине,
- * тот же номер с тем же паролем подхватит уже созданный аккаунт.
+ * Главный тренер создаёт кабинет тренеру по йоге: имя + пин-код, телефон не нужен.
+ * Аккаунт создаётся во временном клиенте, поэтому сам главный тренер остаётся в своём.
  */
-export async function createYogaTrainer({ name, phone, password }) {
-  if (!/^\d{8,15}$/.test(normalizePhone(phone))) throw new Error(t('Проверьте номер телефона'))
-  const tmp = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'dtt-yoga-tmp' },
-  })
-  const email = phoneToEmail(phone)
-  const [first, ...rest] = name.trim().split(/\s+/)
-  let { data, error } = await tmp.auth.signUp({ email, password, options: { data: { first_name: first, last_name: rest.join(' ') } } })
-  if (error && /already/i.test(error.message)) {
-    ;({ data, error } = await tmp.auth.signInWithPassword({ email, password }))
-    if (error) throw new Error(t('Этот номер уже занят в приложении. Нужен другой номер телефона.'))
+export async function createYogaTrainer({ name, pin }) {
+  if (!unfinished) {
+    const tmp = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'dtt-yoga-tmp' },
+    })
+    const [first, ...rest] = name.trim().split(/\s+/)
+    const { user } = must(
+      await tmp.auth.signUp({
+        email: `yoga-${crypto.randomUUID()}@dtt.local`,
+        password: crypto.randomUUID() + crypto.randomUUID().slice(0, 20),
+        options: { data: { first_name: first, last_name: rest.join(' ') } },
+      }),
+    )
+    unfinished = user.id
+    await tmp.auth.signOut({ scope: 'local' }).catch(() => {})
   }
-  if (error) throw error
-  await rpc('yoga_add_trainer', { p_profile: data.user.id, p_name: name })
-  await tmp.auth.signOut({ scope: 'local' }).catch(() => {})
+  await rpc('yoga_add_trainer', { p_profile: unfinished, p_name: name, p_pin: pin })
+  unfinished = null
 }
