@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext.jsx'
-import { sessionTime } from '../lib/booking.js'
 import { prettyPhone, waLink } from '../lib/coach.js'
 import { friendlyError } from '../lib/offline.js'
 import { WEEK_DAYS } from '../data/club.js'
@@ -9,7 +8,7 @@ import {
   addVisitor, byDates, cancelDate, createYogaTrainer, hm, loadClients, loadHall, loadVisits, loadYogaCabinet, removeBooking,
   removeClass, removeClient, restoreDate, saveClass, saveClient, saveYogaProfile, setAttended, setTrainerActive, setYogaPin, signInWithPin, today,
 } from '../lib/yoga.js'
-import { locale, t, tData } from '../lib/i18n.jsx'
+import { locale, t } from '../lib/i18n.jsx'
 import PasswordInput from '../components/PasswordInput.jsx'
 
 // Отдельный вход и кабинет тренера по йоге. Пускаем role = 'yoga' и главного тренера.
@@ -557,32 +556,42 @@ function Pin({ me, run, busy }) {
 
 const rigaDay = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Riga' })
 
-// Зал на 7 дней: тренировки клуба и йога рядом — видно, когда свободно.
+const rigaTime = (ms) => new Date(ms).toLocaleTimeString('lv-LV', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Riga' })
+const HOUR = 36e5
+
+/** Свободные окна дня от часа и длиннее: [с, до], null — край дня. */
+function freeWindows(busy) {
+  const free = []
+  let from = null
+  for (const [start, end] of busy) {
+    if (from === null || start - from >= HOUR) free.push([from, start])
+    from = Math.max(from ?? 0, end)
+  }
+  free.push([from, null])
+  return free.filter(([, to]) => to === null || to > Date.now())
+}
+
+// Свободное время зала на 7 дней. Что именно идёт в клубе, тренеру по йоге не показываем.
 function Hall({ items }) {
   const days = [...Array(7)].map((_, n) => rigaDay(Date.now() + n * 864e5))
+  const text = ([from, to]) => {
+    if (from === null) return to === null ? t('весь день') : t('до {time}', { time: rigaTime(to) })
+    return to === null ? t('после {time}', { time: rigaTime(from) }) : `${rigaTime(from)}–${rigaTime(to)}`
+  }
   return (
     <section>
-      <h2 className="text-2xl">{t('Зал на неделю')}</h2>
-      <p className="mt-1 text-sm text-neutral-400">{t('Тренировки клуба и йога. В остальное время зал свободен.')}</p>
+      <h2 className="text-2xl">{t('Свободное время в зале')}</h2>
+      <p className="mt-1 text-sm text-neutral-400">{t('Ближайшие 7 дней. Окна короче часа не показаны.')}</p>
       <ul className="mt-4">
         {days.map((day) => {
-          const list = items.filter((x) => rigaDay(x.starts_at) === day)
+          const busy = items.filter((x) => rigaDay(x.starts_at) === day)
+            .map((x) => [Date.parse(x.starts_at), Date.parse(x.ends_at)]).sort((a, b) => a[0] - b[0])
           return (
             <li key={day} className="border-t border-line py-3 sm:grid sm:grid-cols-[13rem_1fr] sm:gap-4">
               <p className="font-semibold">{dayText(day)}</p>
-              {list.length === 0 && <p className="mt-1 text-sm text-neutral-400 sm:mt-0">{t('Свободно весь день')}</p>}
-              {list.length > 0 && (
-                <ul className="mt-1 space-y-1 sm:mt-0">
-                  {list.map((x) => (
-                    <li key={`${x.kind}|${x.starts_at}|${x.title}`} className="flex gap-3 text-sm">
-                      <span className="w-24 shrink-0 tabular-nums">{sessionTime(x)}</span>
-                      <span className={x.kind === 'yoga' ? 'font-semibold text-accent' : 'text-neutral-300'}>
-                        {x.kind === 'yoga' ? `${t('Йога')}: ${x.title}` : tData(x.title)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <p className="mt-1 flex flex-wrap gap-x-6 tabular-nums text-accent sm:mt-0">
+                {freeWindows(busy).map((w) => <span key={text(w)}>{text(w)}</span>)}
+              </p>
             </li>
           )
         })}
