@@ -1,5 +1,6 @@
 // Слой 55: раздел «Йога» и кабинет тренера по йоге.
 export default {
+  'Открыть': 'Atvērt',
   '24 декабря 2026 г.': '2026. gada 24. decembrī',
   'Конец занятия должен быть позже начала': 'Nodarbības beigām jābūt pēc sākuma',
   'Этот номер уже занят в приложении. Нужен другой номер телефона.': 'Šis numurs lietotnē jau ir aizņemts. Vajadzīgs cits tālruņa numurs.',

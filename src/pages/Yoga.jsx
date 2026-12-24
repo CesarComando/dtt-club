@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CLUB } from '../data/club.js'
 import { useAuth } from '../lib/AuthContext.jsx'
-import { sessionDay, sessionTime } from '../lib/booking.js'
+import { sessionTime } from '../lib/booking.js'
 import { prettyPhone } from '../lib/coach.js'
 import { friendlyError, isNetworkError } from '../lib/offline.js'
 import { bookYoga, loadYogaSchedule, loadYogaTeam } from '../lib/yoga.js'
-import { t } from '../lib/i18n.jsx'
+import { locale, t } from '../lib/i18n.jsx'
 import YogaArt from '../components/YogaArt.jsx'
 
 function BookForm({ session, onDone, onClose }) {
@@ -33,7 +33,7 @@ function BookForm({ session, onDone, onClose }) {
   }
 
   return (
-    <form onSubmit={submit} className="mt-4 space-y-4 border-t border-line pt-4">
+    <form onSubmit={submit} className="mt-4 space-y-4 rounded-2xl bg-panel p-4">
       <div>
         <label className="label" htmlFor="y-name">{t('Имя')}</label>
         <input id="y-name" className="input" required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -58,6 +58,8 @@ function BookForm({ session, onDone, onClose }) {
     </form>
   )
 }
+
+const datePart = (date, opts) => new Date(`${date}T12:00:00Z`).toLocaleDateString(locale(), { ...opts, timeZone: 'UTC' })
 
 // Раздел «Йога» — открыт всем, запись без регистрации.
 export default function Yoga() {
@@ -85,18 +87,18 @@ export default function Yoga() {
   }, [load])
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
-      <header className="overflow-hidden rounded-3xl border border-line bg-panel">
-        <YogaArt className="h-44 w-full sm:h-56" />
-        <div className="p-6">
-          <h1 className="text-4xl">{t('Йога')}</h1>
-          <p className="mt-2 text-neutral-300">{t('Время для себя: дыхание, мягкое движение, спокойствие.')}</p>
+    <div className="mx-auto max-w-2xl space-y-10">
+      <header>
+        <YogaArt breathe className="-mx-4 -mt-6 h-56 w-[calc(100%+2rem)] sm:mx-0 sm:h-72 sm:w-full" />
+        <div className="pt-2 text-center">
+          <h1 className="text-6xl">{t('Йога')}</h1>
+          <p className="mx-auto mt-3 max-w-xs text-lg text-neutral-300">{t('Время для себя: дыхание, мягкое движение, спокойствие.')}</p>
           <p className="mt-3 text-sm text-neutral-400">{CLUB.address}</p>
         </div>
       </header>
 
-      <section className="space-y-3">
-        <h2 className="text-2xl">{t('Ближайшие занятия')}</h2>
+      <section className="space-y-5">
+        <h2 className="text-3xl">{t('Ближайшие занятия')}</h2>
         {error && (
           <p className="card text-sm">
             {error}{' '}
@@ -110,18 +112,23 @@ export default function Yoga() {
           const left = s.capacity - s.taken
           const mine = booked.includes(k)
           return (
-            <article key={k} className={`card ${s.cancelled ? 'opacity-70' : ''}`}>
+            <article key={k} className={`grid grid-cols-[3.75rem_1fr] gap-x-4 border-t border-line pt-5 ${s.cancelled ? 'opacity-75' : ''}`}>
+              <p className="text-center leading-tight text-accent">
+                <span className="block text-4xl font-light">{datePart(s.class_date, { day: 'numeric' }).replace(/\D/g, '')}</span>
+                <span className="block text-sm">{datePart(s.class_date, { month: 'short' })}</span>
+              </p>
+              <div className="min-w-0">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-accent">{sessionDay(s.starts_at)} · {sessionTime(s)}</p>
-                  <h3 className="mt-1 break-words text-xl">{s.title}</h3>
-                  <p className="mt-1 text-sm text-neutral-400">{[s.trainer_name, s.price_note].filter(Boolean).join(' · ')}</p>
+                  <p className="text-sm text-neutral-300">{datePart(s.class_date, { weekday: 'long' })}, {sessionTime(s)}</p>
+                  <h3 className="mt-0.5 break-words text-xl">{s.title}</h3>
+                  <p className="mt-0.5 text-sm text-neutral-400">{[s.trainer_name, s.price_note].filter(Boolean).join(', ')}</p>
                 </div>
                 {!s.cancelled && !mine && open !== k && (
                   left > 0 ? (
                     <button type="button" onClick={() => setOpen(k)} className="btn-primary shrink-0">{t('Записаться')}</button>
                   ) : (
-                    <span className="shrink-0 rounded-full border border-line px-4 py-2 text-sm text-neutral-400">{t('Мест нет')}</span>
+                    <span className="shrink-0 py-2 text-sm text-neutral-400">{t('Мест нет')}</span>
                   )
                 )}
               </div>
@@ -129,7 +136,7 @@ export default function Yoga() {
               {s.cancelled ? (
                 <p className="mt-2 text-sm font-semibold">{t('Занятие отменено')}</p>
               ) : mine ? (
-                <p role="status" className="mt-3 rounded-2xl bg-ink px-4 py-3 text-sm font-semibold">
+                <p role="status" className="mt-3 rounded-xl bg-panel px-4 py-3 text-sm font-semibold">
                   {t('Вы записаны. Ждём вас! Если планы изменятся — позвоните или напишите тренеру.')}
                 </p>
               ) : (
@@ -146,6 +153,7 @@ export default function Yoga() {
                   }}
                 />
               )}
+              </div>
             </article>
           )
         })}

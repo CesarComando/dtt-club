@@ -41,11 +41,11 @@ const YogaTrainer = lazy(() => import('./pages/YogaTrainer.jsx'))
 
 export default function App() {
   const { pathname } = useLocation()
-  // Раздел йоги — светлые бежевые цвета (index.css → .yoga), остальное приложение тёмное.
+  // Раздел йоги — белый с аква-тоном (index.css → .yoga), остальное приложение тёмное.
   const yoga = isYogaPath(pathname)
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('yoga', yoga)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', yoga ? '#f6efe4' : '#0a0a0a')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', yoga ? '#ffffff' : '#0a0a0a')
   }, [yoga])
   return (
     <div className="min-h-dvh">

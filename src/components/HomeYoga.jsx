@@ -17,13 +17,13 @@ export default function HomeYoga() {
   if (!open && !admin) return null
   return (
     <Link to="/yoga" className="yoga-card">
-      <YogaArt className="h-28 w-full sm:h-32" />
+      <YogaArt className="h-36 w-full" />
       <div className="flex items-center justify-between gap-4 p-5">
         <div>
           <h2 className="text-2xl">{t('Йога')}</h2>
           <p className="mt-1 text-sm">{open ? t('Спокойные занятия в нашем зале. Расписание и запись.') : t('Пока видите только вы: в расписании нет занятий.')}</p>
         </div>
-        <span aria-hidden="true" className="text-2xl">→</span>
+        <span className="shrink-0 rounded-full bg-[#0a6c77] px-5 py-3 text-sm font-semibold text-white">{t('Открыть')}</span>
       </div>
     </Link>
   )
