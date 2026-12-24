@@ -6,8 +6,8 @@ import { prettyPhone, waLink } from '../lib/coach.js'
 import { friendlyError } from '../lib/offline.js'
 import { WEEK_DAYS } from '../data/club.js'
 import {
-  byDates, cancelDate, createYogaTrainer, hm, loadHall, loadYogaCabinet, removeBooking, removeClass, restoreDate,
-  saveClass, saveYogaProfile, setAttended, setTrainerActive, setYogaPin, signInWithPin, today,
+  addVisitor, byDates, cancelDate, createYogaTrainer, hm, loadClients, loadHall, loadVisits, loadYogaCabinet, removeBooking,
+  removeClass, removeClient, restoreDate, saveClass, saveClient, saveYogaProfile, setAttended, setTrainerActive, setYogaPin, signInWithPin, today,
 } from '../lib/yoga.js'
 import { locale, t, tData } from '../lib/i18n.jsx'
 import PasswordInput from '../components/PasswordInput.jsx'
@@ -90,8 +90,8 @@ function Cabinet({ me }) {
 
   const load = useCallback(async () => {
     try {
-      const [cabinet, hall] = await Promise.all([loadYogaCabinet(), loadHall().catch(() => null)])
-      setData({ ...cabinet, hall })
+      const [cabinet, hall, clients] = await Promise.all([loadYogaCabinet(), loadHall().catch(() => null), loadClients().catch(() => null)])
+      setData({ ...cabinet, hall, clients })
     } catch (e) {
       setError(friendlyError(e))
     }
@@ -145,8 +145,10 @@ function Cabinet({ me }) {
           <section className="space-y-3">
             <h2 className="text-2xl">{t('Ближайшие занятия')}</h2>
             {dates.upcoming.length === 0 && <p className="card text-neutral-300">{t('Пока пусто. Добавьте занятие ниже — оно сразу появится в расписании для гостей.')}</p>}
-            {dates.upcoming.map((x) => <DateCard key={`${x.cls.id}|${x.date}`} x={x} run={run} busy={busy} />)}
+            {dates.upcoming.map((x) => <DateCard key={`${x.cls.id}|${x.date}`} x={x} clients={data.clients} run={run} busy={busy} />)}
           </section>
+
+          {data.clients && <Clients list={data.clients} classes={data.classes} trainers={active} me={me} admin={admin} run={run} busy={busy} />}
 
           {data.hall && <Hall items={data.hall} />}
 
@@ -156,7 +158,7 @@ function Cabinet({ me }) {
             <details className="space-y-3">
               <summary className="cursor-pointer py-3 font-semibold">{t('Прошедшие за 30 дней · пришли: {n}', { n: came })}</summary>
               <div className="space-y-3">
-                {dates.past.map((x) => <DateCard key={`${x.cls.id}|${x.date}`} x={x} run={run} busy={busy} />)}
+                {dates.past.map((x) => <DateCard key={`${x.cls.id}|${x.date}`} x={x} clients={data.clients} run={run} busy={busy} />)}
               </div>
             </details>
           )}
@@ -170,7 +172,7 @@ function Cabinet({ me }) {
 }
 
 // Одна дата: кто записан, отметка «пришёл», отмена даты.
-function DateCard({ x, run, busy }) {
+function DateCard({ x, clients, run, busy }) {
   const { cls, date, people, cancelled } = x
   const started = date <= today()
   const time = `${hm(cls.start_time)}–${hm(cls.end_time)}`
@@ -201,9 +203,9 @@ function DateCard({ x, run, busy }) {
             <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
               <div className="min-w-0 flex-[1_1_9rem]">
                 <p className="break-words font-semibold">{p.name}</p>
-                <a href={`tel:+${p.phone}`} className="text-sm text-neutral-400 underline">{prettyPhone(p.phone)}</a>
+                {p.phone && <a href={`tel:+${p.phone}`} className="text-sm text-neutral-400 underline">{prettyPhone(p.phone)}</a>}
               </div>
-              <a href={waLink(p.phone, hello(p))} target="_blank" rel="noopener" className="py-2 text-sm text-accent underline">WhatsApp</a>
+              {p.phone && <a href={waLink(p.phone, hello(p))} target="_blank" rel="noopener" className="py-2 text-sm text-accent underline">WhatsApp</a>}
               {/* Отметка — в день занятия и позже */}
               {started && !cancelled && (
                 <button type="button" disabled={busy} aria-pressed={p.attended} onClick={() => run(() => setAttended(p.id, !p.attended))}
@@ -218,12 +220,191 @@ function DateCard({ x, run, busy }) {
           ))}
         </ul>
       )}
+      {clients && !cancelled && <AddVisitor x={x} clients={clients.filter((c) => c.trainer_id === cls.trainer_id)} run={run} busy={busy} />}
       {date >= today() && (
         <button type="button" disabled={busy} onClick={cancelled ? () => run(() => restoreDate(cls.id, date)) : cancel} className="mt-2 py-2 text-sm text-neutral-400 underline">
           {cancelled ? t('Вернуть занятие') : t('Отменить эту дату')}
         </button>
       )}
     </article>
+  )
+}
+
+// Записать на дату своего ученика или нового человека: новый сразу получает карточку.
+function AddVisitor({ x, clients, run, busy }) {
+  const [form, setForm] = useState(null) // { client, name, phone }; client: id или 'new'
+  const id = `yv-${x.cls.id}-${x.date}`
+  if (!form) {
+    return (
+      <button type="button" className="mr-5 mt-2 py-2 text-sm text-accent underline"
+        onClick={() => setForm({ client: clients.length ? '' : 'new', name: '', phone: '' })}>{t('Записать ученика')}</button>
+    )
+  }
+  const submit = async (e) => {
+    e.preventDefault()
+    const ok = await run(async () => {
+      let clientId = form.client
+      if (clientId === 'new') {
+        clientId = (await saveClient({ name: form.name, phone: form.phone, note: '', trainer_id: x.cls.trainer_id })).id
+        // Карточка уже есть: если запись не пройдёт, повтор не должен завести вторую
+        setForm((f) => ({ ...f, client: clientId }))
+      }
+      await addVisitor(x.cls.id, x.date, Number(clientId))
+    })
+    if (ok) setForm(null)
+  }
+  return (
+    <form onSubmit={submit} className="mt-4 space-y-3">
+      <div>
+        <label className="label" htmlFor={id}>{t('Кого записать')}</label>
+        <select id={id} className="input" required value={form.client} onChange={(e) => setForm((f) => ({ ...f, client: e.target.value }))}>
+          <option value="" disabled>{t('Выберите')}</option>
+          <option value="new">{t('Новый ученик')}</option>
+          {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </div>
+      {form.client === 'new' && <PersonFields id={id} form={form} setForm={setForm} />}
+      <div className="flex gap-2">
+        <button type="submit" disabled={busy} className="btn-primary flex-1 disabled:opacity-60">{t('Записать')}</button>
+        <button type="button" onClick={() => setForm(null)} className="btn-outline">{t('Отмена')}</button>
+      </div>
+    </form>
+  )
+}
+
+function PersonFields({ id, form, setForm }) {
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+  return (
+    <>
+      <div>
+        <label className="label" htmlFor={`${id}-name`}>{t('Имя')}</label>
+        <input id={`${id}-name`} autoFocus className="input" required minLength={2} maxLength={80} value={form.name} onChange={set('name')} />
+      </div>
+      <div>
+        <label className="label" htmlFor={`${id}-phone`}>{t('Телефон (необязательно)')}</label>
+        <input id={`${id}-phone`} type="tel" className="input" value={form.phone} onChange={set('phone')} />
+      </div>
+    </>
+  )
+}
+
+const shortDate = (date) =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+
+// Ученики: список, внутри — карточка с посещениями.
+function Clients({ list, classes, trainers, me, admin, run, busy }) {
+  const [form, setForm] = useState(null)
+  const [open, setOpen] = useState(null)
+  const [q, setQ] = useState('')
+  const digits = q.replace(/\D/g, '')
+  const found = list.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase()) || (digits && c.phone?.includes(digits)))
+  const submit = async (e) => {
+    e.preventDefault()
+    if (await run(() => saveClient(form))) setForm(null)
+  }
+
+  return (
+    <section className="space-y-3">
+      <h2 className="text-2xl">{t('Ученики')}</h2>
+      {list.length === 0 && <p className="card text-neutral-300">{t('Добавьте ученика сами или отметьте на занятии того, кто записался, — карточка появится сама.')}</p>}
+      {list.length > 5 && (
+        <input type="search" className="input" aria-label={t('Поиск по имени или телефону…')} placeholder={t('Поиск по имени или телефону…')} value={q} onChange={(e) => setQ(e.target.value)} />
+      )}
+      {list.length > 0 && (
+        <ul className="divide-y divide-line border-y border-line">
+          {found.map((c) => (
+            <li key={c.id}>
+              <button type="button" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)}
+                className="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left">
+                <span className="min-w-0 break-words font-semibold">{c.name}</span>
+                <span className="shrink-0 text-right text-sm text-neutral-400">
+                  {t('посещений: {n}', { n: c.visits })}
+                  {c.last_visit && <span className="block">{shortDate(c.last_visit)}</span>}
+                </span>
+              </button>
+              {open === c.id && (
+                <ClientCard key={`${c.visits}|${c.last_visit}`} c={c} classes={classes} busy={busy}
+                  onEdit={() => setForm({ id: c.id, name: c.name, phone: c.phone ? prettyPhone(c.phone) : '', note: c.note ?? '' })}
+                  onRemove={() => window.confirm(t('Удалить карточку: {name}? Удалятся и все посещения.', { name: c.name })) && run(() => removeClient(c.id))} />
+              )}
+            </li>
+          ))}
+          {found.length === 0 && <li className="py-3 text-sm text-neutral-400">{t('Никого не нашли')}</li>}
+        </ul>
+      )}
+
+      {!form && trainers.length > 0 && (
+        <button type="button" onClick={() => setForm({ name: '', phone: '', note: '', trainer_id: admin ? trainers[0].profile_id : me.id })} className="btn-outline w-full">{t('Добавить ученика')}</button>
+      )}
+      {form && (
+        <form key={form.id ?? 'new'} onSubmit={submit} className="card space-y-4">
+          <h3 className="text-xl">{form.id ? t('Изменить карточку') : t('Новый ученик')}</h3>
+          {admin && !form.id && trainers.length > 1 && (
+            <div>
+              <label className="label" htmlFor="yk-tr">{t('Тренер')}</label>
+              <select id="yk-tr" className="input" value={form.trainer_id} onChange={(e) => setForm((f) => ({ ...f, trainer_id: e.target.value }))}>
+                {trainers.map((x) => <option key={x.profile_id} value={x.profile_id}>{x.display_name}</option>)}
+              </select>
+            </div>
+          )}
+          <PersonFields id="yk" form={form} setForm={setForm} />
+          <div>
+            <label className="label" htmlFor="yk-note">{t('Заметка')}</label>
+            <textarea id="yk-note" className="input" rows={3} maxLength={1000} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} placeholder={t('опыт, цель, пожелания')} />
+            <p className="mt-1 text-sm text-neutral-400">{t('Добавляйте человека с его согласия. Диагнозы не записывайте.')}</p>
+          </div>
+          <div className="flex gap-2">
+            <button type="submit" disabled={busy} className="btn-primary flex-1 disabled:opacity-60">{t('Сохранить')}</button>
+            <button type="button" onClick={() => setForm(null)} className="btn-outline">{t('Отмена')}</button>
+          </div>
+        </form>
+      )}
+    </section>
+  )
+}
+
+function ClientCard({ c, classes, busy, onEdit, onRemove }) {
+  const [visits, setVisits] = useState(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let alive = true
+    loadVisits(c.id).then((v) => alive && setVisits(v)).catch((e) => alive && setError(friendlyError(e)))
+    return () => { alive = false }
+  }, [c.id])
+
+  return (
+    <div className="card mb-3 space-y-3">
+      {c.phone && (
+        <p className="flex flex-wrap gap-x-5">
+          <a href={`tel:+${c.phone}`} className="py-2 underline">{prettyPhone(c.phone)}</a>
+          <a href={waLink(c.phone, '')} target="_blank" rel="noopener" className="py-2 text-accent underline">WhatsApp</a>
+        </p>
+      )}
+      {c.note && <p className="whitespace-pre-line break-words text-neutral-300">{c.note}</p>}
+      <div>
+        <h3 className="text-lg">{t('Посещения')}</h3>
+        {error && <p role="alert" className="text-sm font-semibold text-accent">{error}</p>}
+        {!visits && !error && <p className="text-sm text-neutral-400">{t('Загружаем…')}</p>}
+        {visits?.length === 0 && <p className="text-sm text-neutral-400">{t('Пока нет. Запишите ученика в карточке занятия выше.')}</p>}
+        {visits?.length > 0 && (
+          <ul className="mt-1 space-y-1 text-sm">
+            {visits.map((v) => (
+              <li key={v.id} className="flex gap-3">
+                <span className="w-28 shrink-0 tabular-nums">{shortDate(v.class_date)}</span>
+                <span className="min-w-0 flex-1 break-words">{classes.find((x) => x.id === v.class_id)?.title}</span>
+                <span className={v.attended ? 'font-semibold text-accent' : 'text-neutral-400'}>
+                  {v.attended ? t('был(а)') : v.class_date >= today() ? t('записан(а)') : t('не отмечено')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <p className="flex gap-5 text-sm">
+        <button type="button" className="py-2 text-accent underline" onClick={onEdit}>{t('Изменить')}</button>
+        <button type="button" disabled={busy} className="py-2 text-neutral-400 underline" onClick={onRemove}>{t('Удалить карточку')}</button>
+      </p>
+    </div>
   )
 }
 
