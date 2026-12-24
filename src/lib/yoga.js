@@ -131,7 +131,7 @@ export async function signInWithPin(pin) {
   must(await supabase.auth.signInWithPassword({ email: row.login, password: row.secret }))
 }
 export const setYogaPin = (trainerId, pin) => rpc('yoga_set_pin', { p_trainer: trainerId, p_pin: pin })
-/** Что идёт в зале ближайшие 7 дней: клуб и йога. */
+/** Когда зал занят в ближайшие 7 дней (клуб — без названий). */
 export const loadHall = () => rpc('yoga_hall_schedule')
 
 let unfinished = null // аккаунт создан, а назначить не вышло (например, пин-код слишком простой)
