@@ -1,0 +1,77 @@
+.bs { font-variant-numeric: tabular-nums; }
+.bs-switch, .bs-filters { display: flex; gap: .5rem; margin-top: .8rem; }
+.bs-switch button, .bs-filters select {
+  flex: 1; min-width: 0; padding: .65rem .45rem; font-size: .91rem;
+  border: 1px solid #454545; border-radius: .45rem; background: #161616; color: #eee;
+}
+.bs-switch button { font-weight: 650; cursor: pointer; }
+.bs-switch [aria-pressed=true] { background: #c40905; color: white; border-color: #ee403c; }
+.bs-filters select { color-scheme: dark; cursor: pointer; }
+.bs-filters :disabled { opacity: .62; }
+.bs-filters button { cursor: pointer; }
+.bs-total, .bs-title p { font-size: .86rem; font-weight: 400; color: #bbb; margin: .7rem 0; }
+.bs-list { margin: 1.35rem 0 2.25rem; }
+.bs-list table { border-collapse: collapse; width: 100%; table-layout: fixed; text-align: left; }
+.bs-title h2 { font-size: 1.22rem; font-weight: 650; }
+.bs-title > span { display: none; }
+.bs-columns th { color: #ccc; font-size: .79rem; background: #202020; padding: .6rem; }
+.bs-list col:first-child { width: 15%; }
+.bs-list .bs-mats col:first-child { width: 23%; }
+.bs-list col:nth-child(3) { width: 18%; }
+.bs-list col:nth-child(n+4) { width: 11%; }
+.bs-columns th:nth-child(n+4) { text-align: right; }
+.bs-list td { padding: .85rem .6rem; font-size: .95rem; line-height: 1.36; vertical-align: top; border-bottom: 1px solid #333; overflow-wrap: anywhere; }
+.bs-date span { display: block; }
+.bs-list small { display: block; color: #bababa; font-size: .82rem; margin-top: .14rem; }
+.bs-list .bs-alert { color: #ffcd76; }
+.bs-list .bs-km, .bs-list .bs-fee { white-space: nowrap; text-align: right; }
+.bs-list .bs-fee small { display: none; }
+.bs-list summary { cursor: pointer; list-style: none; }
+.bs-list summary::-webkit-details-marker { display: none; }
+.bs-list summary b::after { content: ' ⌄'; color: #ff716c; }
+.bs-list details[open] summary b::after { content: ' ˄'; }
+.bs-links { display: flex; flex-wrap: wrap; gap: .4rem .8rem; font-size: .85rem; padding-top: .6rem; }
+.bs-links p { flex-basis: 100%; color: #ddd; }
+.bs-links a { color: #ff938b; text-decoration: underline; text-underline-offset: 3px; }
+@media screen and (max-width: 740px) {
+  .bs-switch, .bs-filters { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+  .bs-list table, .bs-list thead, .bs-list tbody, .bs-list thead tr, .bs-list .bs-title { display: block; }
+  .bs-list colgroup, .bs-list .bs-columns { display: none; }
+  .bs-list tbody tr {
+    display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: .6rem;
+    grid-template-areas: "date city" "name name" "km fee";
+    background: #141414; border: 1px solid #323232; border-radius: .65rem; padding: .88rem; margin-bottom: .6rem;
+  }
+  .bs-list td { padding: 0; border: none; font-size: .9rem; }
+  .bs-date { grid-area: date; }
+  .bs-list .bs-date small:not(.bs-alert) { display: inline; margin-left: .38rem; }
+  .bs-city { grid-area: city; text-align: right; }
+  .bs-list .bs-city small { display: inline; }
+  .bs-list .bs-name { grid-area: name; font-size: 1rem; }
+  .bs-list .bs-km { grid-area: km; text-align: left; }
+  .bs-fee { grid-area: fee; }
+  .bs-list .bs-fee small { display: inline; }
+}
+@media print {
+  /* Keep the app shell and personal widgets off the gym noticeboard. */
+  body:has(.bs) :has(.bs) > :not(:has(.bs), .bs), body:has(.bs) > :not(:has(.bs)),
+  .bs > :not(.bs-list), .bs-links, .bs-list summary b::after { display: none !important; }
+  html:has(.bs), body:has(.bs), body:has(.bs) :has(.bs), .bs {
+    padding: 0 !important; margin: 0 !important; color: #111 !important; background: white !important;
+    max-width: none !important; min-height: 0 !important; font-family: Arial, sans-serif;
+  }
+  .bs-list { margin: 0; }
+  .bs-list + .bs-list { break-before: page; }
+  .bs-title > span { display: block; font-size: 10pt; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .bs-title h2 { font-size: 17pt; line-height: 1.3; padding-top: 3pt; border-top: 2pt solid #111; margin-top: 4pt; }
+  .bs-title p { margin: 3pt 0 8pt; font-size: 9pt; color: #222; }
+  .bs-columns th { background: white; color: black; border-block: 1pt solid #111; font-size: 9pt; padding: 5pt 3pt; }
+  .bs-list tr { break-inside: avoid; }
+  .bs-list td { font-size: 10pt; padding: 6pt 3pt; border-color: #aaa; line-height: 1.25; }
+  .bs-list small, .bs-list .bs-alert { font-size: 8.8pt; color: #222; }
+  .bs-list .bs-km, .bs-list .bs-fee { font-size: 9.5pt; }
+  .bs-list .bs-mats td { padding-block: 4pt; }
+  .bs-list .bs-mats .bs-date { font-size: 9pt; }
+  .bs-list .bs-city small { display: inline; }
+  .bs-list .bs-name b, .bs-list .bs-date { font-size: 10.5pt; }
+}
