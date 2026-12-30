@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import BalticSchedule from '../components/BalticSchedule.jsx'
 import { useAuth } from '../lib/AuthContext.jsx'
 import { KINDS, deleteEvent, loadPastEvents, loadUpcomingEvents, saveEvent } from '../lib/events.js'
 import EventCard from '../components/EventCard.jsx'
@@ -8,6 +10,20 @@ const EMPTY = { title: '', kind: 'competition', starts_on: '', ends_on: '', star
 
 // Слой 53: «События» — соревнования, опен маты, семинары. Главный тренер добавляет, ученики получают уведомление.
 export default function Events() {
+  const [params] = useSearchParams()
+  const calendar = params.get('view') === 'calendar'
+  return (
+    <div className="space-y-5">
+      <nav className="flex flex-wrap gap-2" aria-label={t('События')}>
+        <Link to="/events?view=calendar" aria-current={calendar ? 'page' : undefined} className={calendar ? 'btn-primary' : 'btn-outline'}>{t('Соревнования')}</Link>
+        <Link to="/events" aria-current={!calendar ? 'page' : undefined} className={calendar ? 'btn-outline' : 'btn-primary'}>{t('События клуба')}</Link>
+      </nav>
+      {calendar ? <BalticSchedule /> : <ClubEvents />}
+    </div>
+  )
+}
+
+function ClubEvents() {
   const { profile } = useAuth()
   const isAdmin = profile?.role === 'admin'
   const [upcoming, setUpcoming] = useState(null)
