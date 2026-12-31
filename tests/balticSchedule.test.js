@@ -43,7 +43,8 @@ test('open mats include regular weekly times and one-off dates', () => {
 })
 test('January visits do not repeat in February', () => {
   const { mats } = view('mat', { month: '02' })
-  assert(mats.every(m => m.weekly.length && !m.dates.length))
+  assert(mats.every(m => (m.weekly.length || m.monthlyDate) && !m.dates.length))
+  assert(!mats.some(m => m.name === 'Estum Jiu-Jitsu'))
 })
 test('competitions filter removes camps, shows and open mats', () => {
   const { events, mats } = view('all', { format: 'competitions' })
@@ -54,4 +55,114 @@ test('all external links use https', () => {
   for (const e of [...data.events, ...data.mats]) {
     for (const url of [e.url, e.registration, e.extra].filter(Boolean)) assert.equal(new URL(url).protocol, 'https:')
   }
+})
+test('Satori appears only on each last Saturday, at local time', () => {
+  const dates = ['30.01', '27.02', '27.03', '24.04', '29.05', '26.06',
+    '31.07', '28.08', '25.09', '30.10', '27.11', '25.12']
+  for (const date of dates) {
+    const { mats } = view('mat', { country: 'LV', sport: 'bjj', format: 'mats', month: date.slice(3) })
+    const found = mats.filter(m => m.id === 'satori-dojo')
+    assert.equal(found.length, 1)
+    assert.equal(found[0].lastSaturday, '12:00–14:00')
+    assert.equal(found[0].monthlyDate, date)
+    assert.deepEqual(found[0].weekly, [])
+  }
+})
+test('Riga sparring camp shows once under each format, never as a competition', () => {
+  const match = format => view('ring', { format, sport: 'k1', country: 'LV', month: '01' })
+    .events.filter(e => e.id === 'training-berserk-riga')
+  for (const format of ['', 'camps', 'sparring']) {
+    const events = match(format)
+    assert.equal(events.length, 1)
+    assert.equal(events[0].end, '2027-01-10')
+    assert.equal(events[0].fee, undefined)
+    assert.ok(readFileSync(new URL('../public/' + events[0].poster, import.meta.url)).length)
+  }
+  for (const format of ['competitions', 'seminars', 'mats']) assert.equal(match(format).length, 0)
+})
+test('country, month and sport combine for camps, seminars and sparring', () => {
+  const camps = view('all', { format: 'camps' })
+  assert(camps.events.every(e => e.kind === 'camp'))
+  assert(!camps.mats.length)
+  const poland = view('mma', { format: 'camps', country: 'PL', month: '01' })
+  assert(poland.events.some(e => e.name === 'MMA Polska'))
+  assert(poland.events.every(e => e.country === 'PL' && e.sports.includes('mma')))
+  const february = view('mat', { format: 'camps', country: 'PL', sport: 'grappling', month: '02' })
+  assert(february.events.some(e => e.id === 'training-piranha' && e.city === 'Władysławowo'))
+  for (const month of ['01', '02']) {
+    assert(view('ring', { sport: 'boxing', country: 'PL', month, format: 'camps' })
+      .events.some(e => e.id === 'training-wyczyn'))
+  }
+  const seminar = view('mat', { country: 'LV', format: 'seminars', sport: 'grappling' })
+  assert(seminar.events.some(e => e.id === 'training-shay-riga'))
+  assert(!seminar.mats.length)
+  const sparring = view('ring', { country: 'LT', format: 'sparring', sport: 'wako' })
+  assert(sparring.events.some(e => e.id === 'training-winter-vilnius'))
+  assert(!view('all', { format: 'sparring' }).mats.length)
+})
+test('Baltic and single-country filters include both events and mat schedules', () => {
+  for (const country of ['baltic', 'LV', 'LT', 'EE']) {
+    const { events, mats } = view('all', { country })
+    const codes = country === 'baltic' ? ['LV', 'LT', 'EE'] : [country]
+    assert(events.length && mats.length)
+    assert([...events, ...mats].every(e => codes.includes(e.country)))
+  }
+  assert(!view('all', { country: 'PL' }).mats.length)
+})
+test('return drive is shared, lodging and meals are charged per traveller', () => {
+  const q = { format: 'camps', country: 'PL', sport: 'grappling', month: '02' }
+  const camp = settings => view('mat', { ...q, settings }).events.find(e => e.id === 'training-piranha')
+  const { trip } = camp({ people: 4 })
+  assert.equal(trip.days, 4)
+  assert.equal(trip.nights, 3)
+  assert.equal(trip.roundKm, 1580)
+  assert.equal(Math.round(trip.road), 52)
+  assert.equal(trip.food, 80)
+  assert.equal(trip.room, 105)
+  assert.equal(Math.round(trip.total), 237)
+  assert.equal(trip.complete, false)
+  assert.equal(camp({ people: 2 }).trip.road, 2 * trip.road)
+  assert.equal(view('mat', { ...q, maxTotal: '5000' }).events.length, 0)
+  assert.equal(view('mat', { ...q, maxFee: '0' }).events.length, 0)
+  assert(view('all', { maxFee: '0' }).events.some(e => e.id === 'dtt-2'))
+})
+test('combined limits respect packages, currency and included expenses', () => {
+  const q = { format: 'camps', sport: 'bjj', country: 'LT', start: '2027-01-30', end: '2027-02-01', maxKm: '302' }
+  const full = view('mat', q).events[0].trip
+  assert.equal(full.room + full.food, 0)
+  assert.equal(full.fee, 225)
+  assert.equal(Math.round(full.total), 245)
+  const offer = view('mat', { ...q, maxTotal: '120', maxFee: '100' }).events[0].trip
+  assert.equal(offer.days, 1)
+  assert.equal(offer.fee, 100)
+  assert.equal(offer.food, 0)
+  assert.equal(view('mat', { ...q, maxKm: '301' }).events.length, 0)
+  const mma = view('mma', { format: 'camps', country: 'PL', month: '02', maxFee: '430' }).events[0]
+  assert.equal(Math.round(mma.trip.fee), 428)
+  assert.equal(mma.trip.food + mma.trip.room, 0)
+})
+test('weekly and monthly mats respect dates, including single-day windows', () => {
+  const day = n => view('mat', { format: 'mats', country: 'LV', start: n, end: n }).mats
+  assert(day('2027-01-30').some(m => m.id === 'satori-dojo'))
+  assert(!day('2027-01-23').some(m => m.id === 'satori-dojo'))
+  assert(!day('2027-01-25').length)
+  assert(!view('all', { start: '2027-05-08', end: '2027-05-07' }).events.length)
+})
+test('distance, fee and total sort low to high, unknown values last', () => {
+  for (const sort of ['km', 'fee', 'total']) {
+    const keys = view('all', { sort }).events.map(e => (sort === 'km' ? e.km :
+      sort === 'fee' ? e.trip.fee : e.trip.complete ? e.trip.total : null) ?? Infinity)
+    assert.deepEqual(keys, [...keys].sort((a, b) => a - b))
+  }
+})
+test('distant trips use a ticket allowance, Finnish ferry distance is excluded from fuel', () => {
+  const camps = view('all', { format: 'camps' }).events
+  const italy = camps.find(e => e.id === 'training-lignano')
+  assert.equal(italy.trip.tickets, 250)
+  assert.equal(italy.trip.road, 0)
+  assert.equal(italy.plans[1].food + italy.plans[1].room, 0)
+  const lahti = camps.find(e => e.id === 'training-globe-lahti')
+  assert.equal(lahti.trip.roundKm, 1202)
+  assert.equal(lahti.trip.tickets, 90)
+  assert(camps.every(e => e.age === 'DTT 16+' && e.km > 0))
 })
