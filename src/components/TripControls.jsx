@@ -1,6 +1,7 @@
 import { t } from '../lib/i18n.jsx'
 import { airports } from '../lib/flightEstimate.js'
 import { defaults } from '../lib/tripBudget.js'
+import quotes from '../data/ticketOffers2027.json'
 
 const limits = { maxKm: t('До, км в одну сторону'), maxFee: t('Взнос до, €'), maxTotal: t('Вся поездка до, €') }
 const rates = {
@@ -30,11 +31,12 @@ export function readOptions(params, year) {
     return s.slice(0, 4) === String(year) && /^\d{4}-\d\d-\d\d$/.test(s) && Number.isFinite(Date.parse(s)) &&
       new Date(s).toISOString().slice(0, 10) === s ? s : ''
   }
-  const options = { start: date('start'), end: date('end'), settings: {},
+  const options = { start: date('start'), end: date('end'), settings: { quotes },
     sort: Object.hasOwn(order, params.get('sort')) ? params.get('sort') : '' }
   for (const key of Object.keys(limits)) options[key] = numeric(params, key)
   for (const [key, fallback] of Object.entries(defaults)) {
     const value = numeric(params, key)
+    if (key === 'airfare' && value === '') continue
     options.settings[key] = value === '' ? fallback : Number(value)
   }
   options.settings.people = Math.max(1, Math.floor(options.settings.people))
@@ -100,6 +102,7 @@ export function TripControls({ options, change, year, params }) {
         <p>{t('По умолчанию до вылета считаем топливо и парковку за дни события. После прилёта — 0,20 €/км до города сборов, минимум 5 € за каждую сторону. Если трансфер включён, укажите 0.')}</p>
         <p>{t('Цены примерные и применяются ко всей подборке. Аэропорт прилёта — ориентир. Проверьте рейсы, даты и пересадки.')}</p>
       </fieldset>}
+      <p>{t('Сначала учитываем вашу цену, затем тариф на даты поездки. Если цены нет, используем оценку.')}</p>
       <div className="bs-fields">{fields(rates, true)}{fields(ticketFields, true)}</div>
       <p>{t('Цена билета на поезд или автобус применяется ко всем поездкам в подборке и удваивается. Оставьте поле пустым для оценки по маршруту. Для поезда в Ригу, Вильнюс, Таллин и Валмиеру взяты примеры тарифов. Иначе считаем по расстоянию, поезд 0,09 €/км, автобус 0,06 €/км. Проверьте рейсы, пересадки и переправы.')}</p>
       <p><a href="https://www.1188.lv/satiksme/saraksti/daugavpils/riga/200007/200001" target="_blank" rel="noreferrer">1188 · Daugavpils–Rīga ↗</a> · <a href="https://www.vivi.lv/" target="_blank" rel="noreferrer">Vivi ↗</a></p>
@@ -116,7 +119,7 @@ const euros = value => Math.round(value) + ' €'
 export function TripTotal({ trip }) {
   if (trip.fares[trip.mode] == null) return null
   return <span className="bs-estimate">{t('Поездка')} ≈ {euros(trip.total)}
-    {['train', 'bus'].includes(trip.mode) && ' · ' + transport[trip.mode]}
+    {(['train', 'bus'].includes(trip.mode) || (trip.mode === 'car' && trip.offers.length > 0)) && ' · ' + transport[trip.mode]}
     {trip.mode === 'plane' && ' · ' + trip.flight.departure + ' ↔ ' + trip.flight.arrival}
     {trip.fee == null && ' + ' + t('взнос уточнить')}</span>
 }
@@ -133,7 +136,7 @@ export function TripDetails({ row }) {
     {p.mode === 'plane' ? <>
       <small>{t('Туда и обратно')} · {airports[f.departure].name} ↔ {f.name}</small>
       {line('Daugavpils ↔ ' + f.departure + ' · 2 × ' + f.originKm + ' ' + t('км'), fare(f.access))}
-      {f.drives && line(t('Парковка') + ' · ' + p.days + ' ' + t('дн.'), fare(f.parking))}
+      {f.drives && line(t('Парковка') + ' · ' + (f.parkingDays ?? p.days) + ' ' + t('дн.'), fare(f.parking))}
       {line(t('Самолёт') + ' · ' + f.departure + ' ↔ ' + f.arrival, fare(f.airfare))}
       {line(f.arrival + ' ↔ ' + row.city + ' · 2 × ' + f.km + ' ' + t('км'), fare(f.transfer))}
     </> : p.mode === 'car' ? line(t('Топливо') + ' ↔' + (p.roundKm == null ? '' : ' ' + p.roundKm + ' ' + t('км')), fare(p.road)) :

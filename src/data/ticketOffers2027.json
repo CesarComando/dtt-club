@@ -1,0 +1,127 @@
+{
+  "training-amsterdam-gi": {
+    "country": "NL",
+    "city": "Amsterdam",
+    "date": "2027-01-02",
+    "end": "2027-01-03",
+    "checked": "2026-12-31T21:09:00+02:00",
+    "offers": [
+      {
+        "mode": "plane",
+        "from": "RIX",
+        "to": "AMS",
+        "out": { "time": "11:50–13:10", "line": "airBaltic Mini" },
+        "back": { "time": "19:25–22:35", "line": "airBaltic Mini" },
+        "usd": 681,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "url": "https://www.kayak.com/flights/RIX-AMS/2027-01-02/2027-01-03?sort=price_a&fs=stops%3D0"
+      },
+      {
+        "mode": "plane",
+        "from": "RIX",
+        "to": "AMS",
+        "out": { "time": "07:35–09:00", "line": "airBaltic Mini" },
+        "back": { "time": "19:25–22:35", "line": "airBaltic Mini" },
+        "usd": 721,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "url": "https://www.kayak.com/flights/RIX-AMS/2027-01-02/2027-01-03?sort=price_a&fs=stops%3D0"
+      }
+    ]
+  },
+  "training-globe-family": {
+    "country": "AT",
+    "city": "Wagrain",
+    "date": "2027-01-02",
+    "end": "2027-01-06",
+    "checked": "2026-12-31T21:09:00+02:00",
+    "offers": [
+      {
+        "mode": "plane",
+        "from": "RIX",
+        "to": "SZG",
+        "out": { "time": "07:40–11:00", "line": "airBaltic · TLL" },
+        "back": { "time": "21:00–10:35", "line": "Norwegian + SAS · CPH", "nextDay": true },
+        "usd": 548,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "selfTransfer": true,
+        "url": "https://www.kayak.com/flights/RIX-SZG/2027-01-02/2027-01-06?sort=price_a"
+      }
+    ]
+  },
+  "training-shay-riga": {
+    "country": "LV",
+    "city": "Rīga",
+    "checked": "2026-12-31T21:03:00+02:00",
+    "date": "2027-01-07",
+    "separate": true,
+    "offers": [
+      {
+        "mode": "train",
+        "out": { "time": "10:51–13:59", "line": "Vivi 801", "eur": 8.9, "url": "https://www.vivi.lv/lv/" },
+        "back": { "time": "21:01–23:49", "line": "Vivi 822", "eur": 9.9, "url": "https://www.vivi.lv/lv/" }
+      },
+      {
+        "mode": "bus",
+        "out": { "time": "09:05–12:50", "line": "Lux Express", "eur": 7, "url": "https://luxexpress.eu/lv/tickets/search/?departDate=2027-01-07&currency=EUR&fromBusStopId=21902&toBusStopId=18859&adult=1" }
+      }
+    ]
+  },
+  "training-berserk-riga": {
+    "country": "LV",
+    "city": "Rīga",
+    "checked": "2026-12-31T21:03:00+02:00",
+    "date": "2027-01-08",
+    "end": "2027-01-10",
+    "mix": true,
+    "offers": [
+      {
+        "mode": "train",
+        "out": { "time": "07:40–10:59", "line": "Vivi 813", "eur": 8.9, "url": "https://www.vivi.lv/lv/" },
+        "back": { "time": "18:01–21:20", "line": "Vivi 814", "eur": 8.9, "url": "https://www.vivi.lv/lv/" }
+      },
+      {
+        "mode": "bus",
+        "out": { "time": "09:05–12:50", "line": "Lux Express", "eur": 12, "url": "https://luxexpress.eu/lv/tickets/search/?departDate=2027-01-08&currency=EUR&fromBusStopId=21902&toBusStopId=18859&adult=1" },
+        "back": { "time": "13:40–17:25", "line": "Lux Express", "eur": 7, "url": "https://luxexpress.eu/lv/tickets/search/?departDate=2027-01-10&currency=EUR&fromBusStopId=18859&toBusStopId=21902&adult=1" }
+      }
+    ]
+  },
+  "dtt-0": {
+    "country": "LV",
+    "city": "Rīga, Ķīpsala",
+    "checked": "2026-12-31T21:03:00+02:00",
+    "date": "2027-01-23",
+    "separate": true,
+    "offers": [
+      {
+        "mode": "bus",
+        "out": { "time": "09:05–12:50", "line": "Lux Express", "eur": 12, "url": "https://luxexpress.eu/lv/tickets/search/?departDate=2027-01-23&currency=EUR&fromBusStopId=21902&toBusStopId=18859&adult=1" },
+        "back": { "time": "13:40–17:25", "line": "Lux Express", "eur": 12, "url": "https://luxexpress.eu/lv/tickets/search/?departDate=2027-01-23&currency=EUR&fromBusStopId=18859&toBusStopId=21902&adult=1" }
+      }
+    ]
+  },
+  "training-piranha": {
+    "country": "PL",
+    "city": "Władysławowo",
+    "date": "2027-02-25",
+    "end": "2027-02-28",
+    "checked": "2026-12-31T21:01:00+02:00",
+    "offers": [
+      {
+        "mode": "plane",
+        "from": "RIX",
+        "to": "GDN",
+        "out": { "time": "06:30–09:20", "line": "SAS + Ryanair · CPH" },
+        "back": { "time": "16:55–23:25", "line": "Ryanair · KRK" },
+        "usd": 133,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "selfTransfer": true,
+        "url": "https://www.kayak.com/flights/RIX-GDN/2027-02-25/2027-02-28?sort=price_a"
+      }
+    ]
+  }
+}
