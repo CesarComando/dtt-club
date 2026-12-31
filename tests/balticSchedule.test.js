@@ -155,10 +155,15 @@ test('distance, fee and total sort low to high, unknown values last', () => {
     assert.deepEqual(keys, [...keys].sort((a, b) => a - b))
   }
 })
-test('distant trips use a ticket allowance, Finnish ferry distance is excluded from fuel', () => {
+test('long trips use a flight and both transfers, shorter ones retain their ground costs', () => {
   const camps = view('all', { format: 'camps' }).events
   const italy = camps.find(e => e.id === 'training-lignano')
-  assert.equal(italy.trip.tickets, 250)
+  assert.equal(italy.trip.mode, 'plane')
+  assert.equal(italy.trip.flight.departure, 'RIX')
+  assert.equal(italy.trip.flight.arrival, 'VCE')
+  assert.equal(italy.trip.flight.parking, 6)
+  assert.equal(italy.trip.flight.transfer, 38)
+  assert.equal(italy.trip.tickets, 15.18 + 6 + 200 + 38)
   assert.equal(italy.trip.road, 0)
   assert.equal(italy.plans[1].food + italy.plans[1].room, 0)
   const lahti = camps.find(e => e.id === 'training-globe-lahti')
@@ -186,4 +191,39 @@ test('public transport changes trip limits and replaces long-haul allowance', ()
   const overseas = view('mat', { format: 'camps', country: 'GB', settings: { transport: 'train', trainFare: 99 } })
   assert.equal(overseas.events[0].trip.tickets, 198)
   assert.equal(overseas.events[0].trip.road, 0)
+})
+test('shared airport access, parking and transfer count only once for a return trip', () => {
+  const trip = settings => view('mat', { format: 'camps', country: 'PL', sport: 'grappling',
+    month: '02', settings: { transport: 'plane', ...settings } }).events[0].trip
+  const r = trip({ airport: 'VNO', people: 2, fuel: 2, consumption: 10, parking: 5, airfare: 120 })
+  assert.equal(r.flight.arrival, 'GDN')
+  assert.equal(r.flight.access, 36)
+  assert.equal(r.flight.parking, 10)
+  assert.equal(r.flight.transfer.toFixed(2), '23.60')
+  assert.equal(r.tickets.toFixed(2), '189.60')
+  assert.equal(r.total.toFixed(2), '374.60')
+  assert.equal(r.complete, false)
+  const ticket = trip({ airport: 'KUN', toAirport: 12, fromAirport: 0, airfare: 99 })
+  assert.equal(ticket.flight.originKm, 197)
+  assert.equal(ticket.flight.parking, 0)
+  assert.equal(ticket.tickets, 123)
+  assert.equal(ticket.road, 0)
+})
+test('camp coverage, estimates and total filter respect flight changes', () => {
+  const camps = view('all', { format: 'camps' }).events
+  assert(camps.filter(e => e.km > 600).every(e => e.trip.flight?.km > 0))
+  const q = { format: 'camps', country: 'IT', maxTotal: '600',
+    settings: { transport: 'plane', airfare: 80, toAirport: 10, fromAirport: 20 } }
+  assert.equal(view('mat', q).events.length, 1)
+  assert.equal(view('mat', { ...q, settings: { ...q.settings, airfare: 120 } }).events.length, 0)
+  const riga = view('all', { format: 'camps', country: 'LV', settings: q.settings }).events[0].trip
+  assert.equal(riga.mode, 'car')
+  assert.equal(riga.flight, null)
+})
+test('a calendar entry can supply the arrival airport and transfer distance for a new city', () => {
+  const row = { date: '2027-01-03', km: 1800, city: 'Test city', arrival: ['AMS', 'Amsterdam', 50], fee: '0 €' }
+  const result = selectSchedule({ year: 2027, events: [row], mats: [] }, { group: 'all' })
+  const trip = result.events[0].trip
+  assert.equal(trip.mode, 'plane')
+  assert.equal(trip.flight.transfer, 20)
 })
