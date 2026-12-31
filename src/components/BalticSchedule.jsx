@@ -3,6 +3,7 @@ import { lang, locale, t } from '../lib/i18n.jsx'
 import { groups, selectSchedule, balticCountries } from '../lib/balticSchedule.js'
 import data from '../data/baltic2027.json'
 import { TripControls, TripDetails, TripTotal, readOptions, resetLimits } from './TripControls.jsx'
+import { TicketHint, TicketOffers } from './TicketOffers.jsx'
 import './BalticSchedule.css'
 
 const labels = { all: t('Все виды'), mat: t('Борьба'), ring: t('Ударные'), mma: 'MMA' }
@@ -98,8 +99,9 @@ function ScheduleTable({ rows, heading, openMat = false }) {
               <td className="bs-date">{openMat ? <Slots mat={e} /> : <When event={e} />}</td>
               <td className="bs-name">
                 <details>
-                  <summary><b>{title}</b><small>{tags}</small><TripTotal trip={e.trip} /></summary>
+                  <summary><b>{title}</b><small>{tags}</small><TripTotal trip={e.trip} /><TicketHint trip={e.trip} /></summary>
                   <SourceLinks row={e} />
+                  {!openMat && <TicketOffers row={e} />}
                   <TripDetails row={e} />
                 </details>
               </td>

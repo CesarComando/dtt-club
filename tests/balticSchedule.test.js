@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { selectSchedule } from '../src/lib/balticSchedule.js'
+import { ticketOptions, ticketSearch } from '../src/lib/ticketOptions.js'
+import { estimate } from '../src/lib/tripBudget.js'
 
 const data = JSON.parse(readFileSync(new URL('../src/data/baltic2027.json', import.meta.url)))
 const view = (group, options) => selectSchedule(data, { group, ...options })
@@ -226,4 +228,84 @@ test('a calendar entry can supply the arrival airport and transfer distance for 
   const trip = result.events[0].trip
   assert.equal(trip.mode, 'plane')
   assert.equal(trip.flight.transfer, 20)
+})
+
+const quotes = JSON.parse(readFileSync(new URL('../src/data/ticketOffers2027.json', import.meta.url)))
+const now = Date.parse('2026-12-31T22:00:00+02:00')
+const weekend = { id: 'test', country: 'LV', city: 'Rīga', date: '2027-01-08', end: '2027-01-10', km: 223, fee: '10 €' }
+const leg = eur => ({ time: '10:00–13:00', line: 'Sample', url: 'https://www.vivi.lv/lv/', eur })
+const mock = { ...weekend, checked: '2026-12-31T21:00:00+02:00', mix: true, offers: [
+  { mode: 'train', out: leg(8.9), back: leg(8.9) },
+  { mode: 'bus', out: leg(12), back: leg(7) },
+] }
+const settings = { quotes: { test: mock }, now, transport: 'train' }
+
+test('weekly fare records match their actual event and use public ticket links', () => {
+  for (const [id, q] of Object.entries(quotes)) {
+    const row = data.events.find(e => e.id === id)
+    assert(row && row.date === q.date && row.end === q.end && row.city === q.city && row.country === q.country, id)
+    assert(Number.isFinite(Date.parse(q.checked)))
+    for (const offer of q.offers) {
+      const airport = offer.mode === 'plane' ? offer.from : 'RIX'
+      const p = estimate(row, { quotes, now: Date.parse(q.checked), airport })
+      const item = p.offers.find(t => t.mode === offer.mode)
+      assert(item && (item.out || item.back), id)
+      if (!q.separate) assert(item.fare > 0)
+      for (const url of [offer.out?.url, offer.back?.url, offer.url, offer.rateUrl].filter(Boolean)) {
+        const u = new URL(url)
+        assert(u.protocol === 'https:' && !u.username && !u.password)
+        assert(!/token|session|signature|affiliate/i.test(u.search))
+      }
+    }
+  }
+})
+test('compares singles and counts the correct return journey once, including in price filters', () => {
+  const p = estimate(weekend, settings)
+  assert.deepEqual(p.offers.map(t => [t.mode, t.cost]), [['mix', 15.9], ['train', 17.8], ['bus', 19]])
+  assert.equal(p.total, 157.8)
+  const filtered = transport => selectSchedule({ year: 2027, events: [weekend], mats: [] },
+    { group: 'all', settings: { ...settings, transport }, maxTotal: 158 }).events
+  assert.equal(filtered('train').length, 1)
+  assert.equal(filtered('bus').length, 0)
+  assert.equal(estimate(weekend, { ...settings, trainFare: 0 }).tickets, 0)
+  assert.equal(estimate(weekend, { ...settings, transport: 'bus', busFare: 15 }).tickets, 30)
+})
+test('expired, future, moved or partial-package quotes never override the estimate', () => {
+  for (const row of [{ city: 'Other' }, { country: 'EE' }, { date: '2027-01-07' }, { end: '2027-01-11' }, { km: 0 }]) {
+    assert.equal(estimate({ ...weekend, ...row }, settings).offers.length, 0)
+  }
+  for (const offset of [-1, 7]) {
+    assert.equal(estimate(weekend, { ...settings, now: now + offset * 86400000 }).tickets, 19.8)
+  }
+  assert.equal(estimate(weekend, settings, { days: 2 }).offers.length, 0)
+  assert.equal(ticketSearch({ ...weekend, date: '2027-01' }).length, 0)
+  assert.equal(ticketSearch({ ...weekend, km: 0 }).length, 0)
+})
+test('one-way or incompatible fares stay separate and cannot win a return comparison', () => {
+  const broken = { ...mock, offers: [{ mode: 'train', out: leg(7), back: { ...leg(6), url: 'javascript:bad' } }] }
+  for (const snap of [broken, { ...mock, separate: true }]) {
+    const items = ticketOptions(weekend, null, 3, { test: snap }, now)
+    assert(items.length && items.every(q => q.cost === null && q.mode !== 'mix'))
+  }
+})
+test('flight uses exact dates and airports, includes both transfers once and respects manual prices', () => {
+  const row = { ...weekend, arrival: ['GDN', 'Gdańsk', 59] }
+  const offer = { mode: 'plane', from: 'RIX', to: 'GDN', usd: 125, usdRate: 1.25, out: leg(), back: leg(),
+    url: 'https://www.kayak.com/', rateUrl: 'https://www.ecb.europa.eu/' }
+  const input = { ...settings, transport: 'plane', quotes: { test: { ...mock, offers: [offer] } } }
+  const p = estimate(row, input)
+  assert.equal(p.flight.airfare, 100)
+  assert.equal(p.offers[0].cost, 143.28)
+  assert.equal(p.tickets.toFixed(2), '143.28')
+  const night = { ...offer, back: { ...offer.back, nextDay: true } }
+  const next = { ...input, quotes: { test: { ...mock, offers: [night] } } }
+  const late = estimate(row, next)
+  assert.equal(late.flight.parkingDays, 4)
+  assert.equal(late.tickets, 144.78)
+  assert.equal(estimate(row, { ...next, toAirport: 10 }).flight.parking, 0)
+  assert.equal(estimate(row, { ...input, airfare: 140 }).flight.airfare, 140)
+  const vno = estimate(row, { ...input, airport: 'VNO' })
+  assert.equal(vno.offers.length, 0)
+  assert.equal(vno.flight.airfare, 200)
+  assert.match(ticketSearch(row, vno.flight)[2][2], /VNO-GDN\/2027-01-08\/2027-01-10/)
 })

@@ -44,6 +44,18 @@
 .bs-links { display: flex; flex-wrap: wrap; gap: .4rem .8rem; font-size: .85rem; padding-top: .6rem; }
 .bs-links p { flex-basis: 100%; color: #ddd; }
 .bs-links a { color: #ff938b; text-decoration: underline; text-underline-offset: 3px; }
+.bs-list .bs-ticket-hint { color: #83e3bb; font-weight: 600; margin-top: .3rem; }
+.bs-ticket-offers { margin-top: .7rem; font-size: .88rem; border: 1px solid #444; border-radius: .55rem; padding: .7rem; }
+.bs-ticket-offers small { margin-top: .32rem; }
+.bs-ticket-offers a { color: #ff9a92; text-decoration: underline; text-underline-offset: .17rem; }
+.bs-offer { margin-block: .65rem; padding-top: .6rem; border-top: 1px solid #414141; }
+.bs-offer-head, .bs-leg, .bs-ticket-links { display: flex; flex-wrap: wrap; gap: .16rem .6rem; justify-content: space-between; }
+.bs-offer-head strong { color: #fff; white-space: nowrap; }
+.bs-leg { line-height: 1.55; margin-top: .4rem; }
+.bs-leg span { display: block; }
+.bs-leg-ground a { flex-basis: 100%; padding-block: .1rem; }
+.bs-leg-ground span:last-of-type { color: #ddd; }
+.bs-ticket-links { justify-content: flex-start; margin-top: .5rem; gap: .5rem 1rem; }
 .bs-planning { margin-top: .75rem; border-block: 1px solid #333; }
 .bs-planning details + details { border-top: 1px solid #333; }
 .bs-planning summary { padding-block: .65rem; font-weight: 600; cursor: pointer; font-size: .91rem; }
@@ -97,7 +109,7 @@
   .bs-list .bs-fee small { display: inline; }
 }
 @media print {
-  .bs-costs { display: none; }
+  .bs-costs, .bs-ticket-offers, .bs-ticket-hint { display: none !important; }
   .bs-estimate { color: #222; font-size: 8.5pt; }
   /* Keep the app shell and personal widgets off the gym noticeboard. */
   body:has(.bs) :has(.bs) > :not(:has(.bs), .bs), body:has(.bs) > :not(:has(.bs)),
