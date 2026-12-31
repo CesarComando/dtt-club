@@ -51,6 +51,9 @@
 .bs-planning p, .bs-note { color: #bbb; font-size: .83rem; margin: .5rem 0; }
 .bs-planning a, .bs-planning button { color: #ff938b; font-size: .87rem; }
 .bs-planning button { padding: .2rem 0 .8rem; cursor: pointer; }
+.bs-modes { display: flex; gap: .35rem; margin-bottom: .65rem; flex-wrap: wrap; }
+.bs-modes button { flex: 1; padding: .6rem .35rem; border-radius: .4rem; border: 1px solid #454545; color: white; }
+.bs-modes [aria-pressed=true] { border-color: #ef4b45; background: #491513; }
 .bs-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .6rem; }
 .bs-fields label { display: flex; flex-direction: column; justify-content: space-between; font-size: .8rem; color: #ccc; gap: .3rem; }
 .bs-fields input, .bs-fields select {
