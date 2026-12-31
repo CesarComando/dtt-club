@@ -54,6 +54,9 @@
 .bs-modes { display: flex; gap: .35rem; margin-bottom: .65rem; flex-wrap: wrap; }
 .bs-modes button { flex: 1; padding: .6rem .35rem; border-radius: .4rem; border: 1px solid #454545; color: white; }
 .bs-modes [aria-pressed=true] { border-color: #ef4b45; background: #491513; }
+.bs-air { min-width: 0; border: 1px solid #494949; border-radius: .55rem; padding: .8rem; margin-bottom: .85rem; background: #101010; }
+.bs-air legend { padding-inline: .4rem; color: #fbd277; font-weight: 600; }
+.bs-costs div b { flex-shrink: 0; }
 .bs-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .6rem; }
 .bs-fields label { display: flex; flex-direction: column; justify-content: space-between; font-size: .8rem; color: #ccc; gap: .3rem; }
 .bs-fields input, .bs-fields select {
@@ -66,6 +69,10 @@
 .bs-costs div { display: flex; align-items: baseline; justify-content: space-between; gap: .3rem; padding-top: .25rem; }
 .bs-costs div b { text-align: right; }
 @media screen and (max-width: 740px) {
+  .bs-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bs-modes button:last-child { grid-column: span 2; }
+  .bs-air label:first-child { grid-column: 1/-1; }
+  .bs-air { padding: .55rem; }
   .bs-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .bs-fields select { font-size: .85rem; }
   .bs-formats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
