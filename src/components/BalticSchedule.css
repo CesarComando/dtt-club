@@ -6,6 +6,14 @@
 }
 .bs-switch button { font-weight: 650; cursor: pointer; }
 .bs-switch [aria-pressed=true] { background: #c40905; color: white; border-color: #ee403c; }
+.bs-formats { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem; }
+.bs-formats button {
+  flex: 1 1 auto; padding: .6rem .45rem; font-size: .88rem; line-height: 1.25;
+  border: 1px solid #454545; border-radius: .45rem; color: #ddd; cursor: pointer;
+}
+.bs-formats [aria-pressed=true] { background: #f4f4f4; border-color: white; color: #141414; font-weight: bold; }
+.bs-total { display: flex; align-items: center; gap: .6rem; justify-content: space-between; }
+.bs-total button { color: #ff938b; cursor: pointer; padding: .35rem 0; }
 .bs-filters select { color-scheme: dark; cursor: pointer; }
 .bs-filters :disabled { opacity: .62; }
 .bs-filters button { cursor: pointer; }
@@ -24,7 +32,10 @@
 .bs-date span { display: block; }
 .bs-list small { display: block; color: #bababa; font-size: .82rem; margin-top: .14rem; }
 .bs-list .bs-alert { color: #ffcd76; }
-.bs-list .bs-km, .bs-list .bs-fee { white-space: nowrap; text-align: right; }
+.bs-list .bs-km, .bs-list .bs-fee { text-align: right; }
+.bs-list .bs-km { white-space: nowrap; }
+.bs-list col:nth-child(4) { width: 9%; }
+.bs-list col:nth-child(5) { width: 14%; }
 .bs-list .bs-fee small { display: none; }
 .bs-list summary { cursor: pointer; list-style: none; }
 .bs-list summary::-webkit-details-marker { display: none; }
@@ -33,7 +44,30 @@
 .bs-links { display: flex; flex-wrap: wrap; gap: .4rem .8rem; font-size: .85rem; padding-top: .6rem; }
 .bs-links p { flex-basis: 100%; color: #ddd; }
 .bs-links a { color: #ff938b; text-decoration: underline; text-underline-offset: 3px; }
+.bs-planning { margin-top: .75rem; border-block: 1px solid #333; }
+.bs-planning details + details { border-top: 1px solid #333; }
+.bs-planning summary { padding-block: .65rem; font-weight: 600; cursor: pointer; font-size: .91rem; }
+.bs-planning summary::marker { color: #ff756e; }
+.bs-planning p, .bs-note { color: #bbb; font-size: .83rem; margin: .5rem 0; }
+.bs-planning a, .bs-planning button { color: #ff938b; font-size: .87rem; }
+.bs-planning button { padding: .2rem 0 .8rem; cursor: pointer; }
+.bs-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .6rem; }
+.bs-fields label { display: flex; flex-direction: column; justify-content: space-between; font-size: .8rem; color: #ccc; gap: .3rem; }
+.bs-fields input, .bs-fields select {
+  display: block; width: 100%; min-width: 0; background: #161616; color: white; color-scheme: dark;
+  border: 1px solid #454545; border-radius: .42rem; padding: .55rem; font-size: 1rem;
+}
+.bs-fields input::placeholder { color: #bbb; }
+.bs-estimate { display: block; color: #fbd277; font-weight: 600; font-size: .86rem; margin-top: .23rem; }
+.bs-costs { background: #202020; padding: .7rem; border-radius: .5rem; margin-top: .65rem; font-size: .84rem; }
+.bs-costs div { display: flex; align-items: baseline; justify-content: space-between; gap: .3rem; padding-top: .25rem; }
+.bs-costs div b { text-align: right; }
 @media screen and (max-width: 740px) {
+  .bs-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .bs-fields select { font-size: .85rem; }
+  .bs-formats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .bs-formats button { padding: .45rem .1rem; min-height: 2.75rem; font-size: .82rem; overflow-wrap: anywhere; }
+  .bs-filters select { width: 100%; }
   .bs-switch, .bs-filters { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
   .bs-list table, .bs-list thead, .bs-list tbody, .bs-list thead tr, .bs-list .bs-title { display: block; }
   .bs-list colgroup, .bs-list .bs-columns { display: none; }
@@ -46,13 +80,15 @@
   .bs-date { grid-area: date; }
   .bs-list .bs-date small:not(.bs-alert) { display: inline; margin-left: .38rem; }
   .bs-city { grid-area: city; text-align: right; }
-  .bs-list .bs-city small { display: inline; }
+  .bs-list .bs-city small { display: block; }
   .bs-list .bs-name { grid-area: name; font-size: 1rem; }
   .bs-list .bs-km { grid-area: km; text-align: left; }
   .bs-fee { grid-area: fee; }
   .bs-list .bs-fee small { display: inline; }
 }
 @media print {
+  .bs-costs { display: none; }
+  .bs-estimate { color: #222; font-size: 8.5pt; }
   /* Keep the app shell and personal widgets off the gym noticeboard. */
   body:has(.bs) :has(.bs) > :not(:has(.bs), .bs), body:has(.bs) > :not(:has(.bs)),
   .bs > :not(.bs-list), .bs-links, .bs-list summary b::after { display: none !important; }
