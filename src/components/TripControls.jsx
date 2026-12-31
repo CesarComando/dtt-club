@@ -9,6 +9,8 @@ const rates = {
 }
 const order = { date: t('Раньше'), latest: t('Позже'),
   km: t('Сначала ближе'), fee: t('Ниже взнос'), total: t('Дешевле поездка') }
+const transport = { auto: t('Автовыбор'), car: t('Машина'), train: t('Поезд'), bus: t('Автобус') }
+const ticketFields = { trainFare: t('Поезд в одну сторону, €'), busFare: t('Автобус в одну сторону, €') }
 
 const numeric = (params, key) => {
   const s = params.get(key)
@@ -31,6 +33,12 @@ export function readOptions(params, year) {
     options.settings[key] = value === '' ? fallback : Number(value)
   }
   options.settings.people = Math.max(1, Math.floor(options.settings.people))
+  const mode = params.get('transport')
+  options.settings.transport = Object.hasOwn(transport, mode) ? mode : 'auto'
+  for (const key of Object.keys(ticketFields)) {
+    const fare = numeric(params, key)
+    if (fare !== '') options.settings[key] = Number(fare)
+  }
   return options
 }
 
@@ -40,7 +48,7 @@ export function TripControls({ options, change, year, params }) {
     <label key={key}>{label}
       <input type="number" inputMode={key === 'people' ? 'numeric' : 'decimal'} name={key}
         min={key === 'people' ? 1 : 0} step={key === 'people' ? 1 : 'any'}
-        value={numeric(params, key)} placeholder={setting ? String(defaults[key]) : '—'}
+        value={numeric(params, key)} placeholder={setting ? String(defaults[key] ?? t('По маршруту')) : '—'}
         onChange={e => change({ [key]: e.target.value })} />
     </label>)
   return <div className="bs-planning">
@@ -62,38 +70,53 @@ export function TripControls({ options, change, year, params }) {
       {active && <button type="button" onClick={() => change(resetLimits)}>{t('Снять ограничения')}</button>}
     </details>
     <details>
-      <summary>{t('Расчёт на человека')}</summary>
-      <div className="bs-fields">{fields(rates, true)}</div>
+      <summary>{t('Расчёт на человека')} · {transport[options.settings.transport]}</summary>
+      <div className="bs-modes" role="group" aria-label={t('Транспорт')}>
+        {Object.entries(transport).map(([id, label]) => <button key={id} type="button" data-transport={id}
+          aria-pressed={options.settings.transport === id} onClick={() => change({ transport: id })}>{label}</button>)}
+      </div>
+      <div className="bs-fields">{fields(ticketFields, true)}{fields(rates, true)}</div>
+      <p>{t('Цена билета применяется ко всем поездкам в подборке и удваивается. Оставьте поле пустым для оценки по маршруту. Для поезда в Ригу, Вильнюс, Таллин и Валмиеру взяты примеры тарифов. Иначе считаем по расстоянию, поезд 0,09 €/км, автобус 0,06 €/км. Проверьте рейсы, пересадки и переправы.')}</p>
+      <p><a href="https://www.1188.lv/satiksme/saraksti/daugavpils/riga/200007/200001" target="_blank" rel="noreferrer">1188 · Daugavpils–Rīga ↗</a> · <a href="https://www.vivi.lv/" target="_blank" rel="noreferrer">Vivi ↗</a></p>
       <p>{t('Туда и обратно из Даугавпилса. Расход на бензин делим на всех в машине. Свыше 1 500 км в одну сторону вместо бензина считаем билеты и трансферы. Для Лахти отдельно учитываем паром.')}</p>
       <p>{t('Оценка за дни мероприятия. Если питание и жильё не подтверждены, закладываем их в бюджет. Дополнительные ночи, платные дороги, страховку и парковку добавьте в прочие расходы. Цены билетов и жилья ориентировочные.')}</p>
       <p>{t('При нескольких тарифах расчёт за полную программу, если лимиты не требуют более короткого варианта. Цены от минимального тарифа. Допуск участников 16–17 лет уточните у организатора.')}</p>
       <p><a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noreferrer">ECB 30.12.2026</a> · 1 € ≈ 4.44 PLN / 6.01 BRL · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OSRM © OpenStreetMap</a></p>
-      <button type="button" onClick={() => change(Object.fromEntries(Object.keys(rates).map(k => [k, ''])))}>{t('Вернуть исходные значения')}</button>
+      <button type="button" onClick={() => change(Object.fromEntries(['transport', ...Object.keys(ticketFields), ...Object.keys(rates)].map(k => [k, ''])))}>{t('Вернуть исходные значения')}</button>
     </details>
   </div>
 }
 
 const euros = value => Math.round(value) + ' €'
 export function TripTotal({ trip }) {
-  if (trip.roundKm == null) return null
+  if (trip.fares[trip.mode] == null) return null
   return <span className="bs-estimate">{t('Поездка')} ≈ {euros(trip.total)}
+    {['train', 'bus'].includes(trip.mode) && ' · ' + transport[trip.mode]}
     {trip.fee == null && ' + ' + t('взнос уточнить')}</span>
 }
 
 export function TripDetails({ row }) {
   const p = row.trip
   const included = t('Включено')
+  const fare = value => value == null ? t('Уточнить') : value.toFixed(2).replace('.', ',') + ' €'
   const line = (name, value) => <div><span>{name}</span><b>{value}</b></div>
   return <div className="bs-costs">
     <b>{t('Расчёт на человека')} · {p.days} {t('дн.')}</b>
     {line(t('Взнос'), p.fee == null ? t('Уточнить') : euros(p.fee))}
-    {p.passenger ? line(t('Билеты и трансферы') + ' ↔', euros(p.tickets)) :
-      line(t('Топливо') + ' ↔' + (p.roundKm == null ? '' : ' ' + p.roundKm + ' ' + t('км')), p.roundKm == null ? t('Уточнить') : euros(p.road))}
-    {row.ferryKm && line(t('Паром') + ' ↔', euros(p.tickets))}
+    {p.mode === 'car' ? line(t('Топливо') + ' ↔' + (p.roundKm == null ? '' : ' ' + p.roundKm + ' ' + t('км')), fare(p.road)) :
+      line((transport[p.mode] || t('Билеты и трансферы')) + ' ↔', fare(p.tickets))}
+    {p.mode === 'car' && row.ferryKm && line(t('Паром') + ' ↔', fare(p.tickets))}
     {line(p.board === 'half' ? t('Еда при полупансионе') : t('Еда'), p.meals ? included : euros(p.food))}
     {p.nights > 0 && line(t('Ночей') + ' · ' + p.nights, p.stay ? included : euros(p.room))}
     {p.extra > 0 && line(t('Прочие расходы'), euros(p.extra))}
     {line(p.complete ? t('Всего') : t('Учтённые расходы'), '≈ ' + euros(p.total))}
+    {row.km > 0 && <>
+      <small>{t('Дорога туда и обратно · ориентир')}</small>
+      {['car', 'train', 'bus'].map(id => <div key={id}>
+        <span>{transport[id]}{id === p.mode && ' ✓'}</span><b>≈ {fare(p.fares[id])}</b>
+      </div>)}
+      <small>{t('Наличие рейсов и пересадки нужно проверить.')}</small>
+    </>}
     {p.board === 'planned' && <small>{t('По программе с проживанием и питанием. Уточните, входят ли они во взнос.')}</small>}
     {row.plans.length > 1 && <small>{t('Варианты поездки')}</small>}
     {row.plans.length > 1 && row.plans.map(q =>

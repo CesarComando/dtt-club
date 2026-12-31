@@ -4,6 +4,19 @@ export const defaults = {
   people: 4, fuel: 1.65, consumption: 8, food: 20, room: 35, ticket: 250, ferry: 90, extra: 0,
 }
 
+// Published single fares from Daugavpils are examples, not live ticket quotes.
+const railFares = { 'Rīga': 9.9, Vilnius: 15.5, Tallinn: 38.9, Valmiera: 17.9 }
+
+function publicFare(row, mode, override) {
+  if (row.km === 0) return 0
+  if (override != null) return override * 2
+  const city = row.city?.split(',')[0]
+  if (mode === 'train' && Object.hasOwn(railFares, city)) return railFares[city] * 2
+  if (row.km == null) return null
+  // Planning allowance when there is no quoted fare. Connections may be necessary.
+  return Math.round(row.km * (mode === 'bus' ? 0.06 : 0.09) * 100) / 100 * 2
+}
+
 export function feeEUR(row, option) {
   const currency = row.fee?.match(/(PLN|BRL|€)$/)?.[1]
   const price = option?.price ?? row.fee?.replace(/\s/g, '').match(/\d+(?:[.,]\d+)?/)?.[0]
@@ -22,15 +35,20 @@ export function estimate(row, settings = {}, option) {
   const mealDays = home || meals ? 0 : days
   const food = mealDays * input.food * (board === 'half' ? 1 / 3 : 1)
   const room = stay ? 0 : nights * input.room
-  const passenger = row.km > 1500
   const roundKm = row.km == null ? null : (row.km - (row.ferryKm || 0)) * 2
-  const road = passenger || roundKm == null ? 0 :
+  const car = roundKm == null ? null :
     roundKm * input.consumption / 100 * input.fuel / Math.max(1, Math.floor(input.people))
-  const tickets = passenger ? input.ticket : row.ferryKm ? input.ferry : 0
+  const mode = ['train', 'bus', 'car'].includes(input.transport) ? input.transport :
+    row.km > 1500 ? 'ticket' : 'car'
+  const ferry = row.ferryKm ? input.ferry : 0
+  const fares = { car: car == null ? null : car + ferry, ticket: input.ticket,
+    train: publicFare(row, 'train', input.trainFare), bus: publicFare(row, 'bus', input.busFare) }
+  const road = mode === 'car' ? car : 0
+  const tickets = mode === 'car' ? ferry : fares[mode]
   const fee = feeEUR(row, option)
-  const total = (fee ?? 0) + road + tickets + food + room + input.extra
-  return { days, nights, board, fee, road, tickets, passenger, roundKm, food, room, stay, meals,
-    extra: input.extra, total, complete: fee != null && roundKm != null }
+  const total = (fee ?? 0) + (fares[mode] ?? 0) + food + room + input.extra
+  return { days, nights, board, fee, road, tickets, mode, fares, roundKm, food, room, stay, meals,
+    extra: input.extra, total, complete: fee != null && fares[mode] != null }
 }
 
 const within = (value, limit) => limit === '' || limit == null || (value != null && value <= Number(limit))

@@ -166,3 +166,24 @@ test('distant trips use a ticket allowance, Finnish ferry distance is excluded f
   assert.equal(lahti.trip.tickets, 90)
   assert(camps.every(e => e.age === 'DTT 16+' && e.km > 0))
 })
+test('train and bus return fares do not divide by passengers or add fuel', () => {
+  const trip = settings => view('all', { format: 'camps', country: 'LV', settings }).events[0].trip
+  const train = trip({ transport: 'train', people: 2 })
+  assert.equal(train.tickets, 19.8)
+  assert.equal(train.road, 0)
+  assert.equal(train.total, 149.8)
+  const bus = trip({ transport: 'bus', busFare: 13.5, people: 4 })
+  assert.equal(bus.tickets, 27)
+  assert.equal(bus.total, 157)
+  assert(!bus.complete)
+  assert.equal(trip({ transport: 'bus' }).tickets, 26.76)
+  assert.equal(trip({ transport: 'train', trainFare: 12.75 }).tickets, 25.5)
+})
+test('public transport changes trip limits and replaces long-haul allowance', () => {
+  const limits = { format: 'seminars', maxTotal: '76', country: 'LV' }
+  assert(view('all', { ...limits, settings: { transport: 'train' } }).events.length)
+  assert(!view('all', { ...limits, settings: { transport: 'bus' } }).events.length)
+  const overseas = view('mat', { format: 'camps', country: 'GB', settings: { transport: 'train', trainFare: 99 } })
+  assert.equal(overseas.events[0].trip.tickets, 198)
+  assert.equal(overseas.events[0].trip.road, 0)
+})
