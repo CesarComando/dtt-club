@@ -6,7 +6,7 @@ import { ticketOptions, ticketSearch } from '../src/lib/ticketOptions.js'
 import { estimate } from '../src/lib/tripBudget.js'
 
 const data = JSON.parse(readFileSync(new URL('../src/data/baltic2027.json', import.meta.url)))
-const view = (group, options) => selectSchedule(data, { group, ...options })
+const view = (group, options) => selectSchedule(data, { group, ...options, settings: { now: Date.parse('2027-01-01'), ...options?.settings } })
 const find = (group, id) => view(group).events.filter(e => e.id === id)
 test('IDs and event/date/city keys are unique', () => {
   const rows = view('all').events
@@ -224,7 +224,7 @@ test('camp coverage, estimates and total filter respect flight changes', () => {
 })
 test('a calendar entry can supply the arrival airport and transfer distance for a new city', () => {
   const row = { date: '2027-01-03', km: 1800, city: 'Test city', arrival: ['AMS', 'Amsterdam', 50], fee: '0 €' }
-  const result = selectSchedule({ year: 2027, events: [row], mats: [] }, { group: 'all' })
+  const result = selectSchedule({ year: 2027, events: [row], mats: [] }, { group: 'all', settings: { now: Date.parse('2027-01-01') } })
   const trip = result.events[0].trip
   assert.equal(trip.mode, 'plane')
   assert.equal(trip.flight.transfer, 20)
@@ -459,7 +459,7 @@ test('missing flat price is not free, never wins a date comparison or passes a s
   assert.equal(p.flight.airfare, 200)
   assert(p.unknownStay && !p.complete)
   assert.equal(selectSchedule({ year: 2027, events: [weekend], mats: [] },
-    { group: 'all', settings: opts, maxTotal: 500 }).events.length, 0)
+    { group: 'all', settings: { ...opts, now }, maxTotal: 500 }).events.length, 0)
   assert(estimate({ ...weekend, board: 'full' }, opts).complete)
   assert(estimate(weekend, { ...opts, flatRate: 0 }).complete)
 })
@@ -520,7 +520,7 @@ test('a group price replaces lodging once and is not multiplied by rooms or nigh
   const settings = { ...opts, stayPicks: { [row.id]: selected.key } }
   const priced = estimate(row, settings)
   assert.equal(priced.groupRoom, selected.eur)
-  assert.equal(priced.groupTotal, selected.eur + 5 * (10 + 20 + 60))
+  assert.equal(priced.groupTotal, selected.eur + 5 * (10 + 20 + 60 + 3 * 3))
   assert.equal(priced.room, selected.eur / 5)
   assert(priced.complete)
   const filtered = maxTotal => selectSchedule({ year: 2027, events: [row], mats: [] },
@@ -575,4 +575,93 @@ test('search links keep exact guests and dates for groups with no quotes and sin
       assert.equal(params.get('checkout'), w.finish)
     }
   }
+})
+
+test('Riga midnight hides past events and mat dates, explicit dates restore them', () => {
+  const at = (iso, filter = {}) => view('all', { ...filter, settings: { now: Date.parse(iso) } })
+  const includes = result => result.events.some(e => e.id === riga.id)
+  assert(includes(at('2027-01-10T21:59:59Z')))
+  assert(!includes(at('2027-01-10T22:00:00Z')))
+  const june = at('2027-06-14T21:00:00Z')
+  assert(june.events.length && june.events.every(e => e.date.length === 7 ?
+    e.date >= '2027-06' : (e.end || e.date) >= '2027-06-15'))
+  assert(june.mats.every(m => m.firstSlot >= '2027-06-15'))
+  assert(includes(at('2027-06-15T12:00Z', { month: '01' })))
+  assert(includes(at('2027-06-15T12:00Z', { end: '2027-01-10' })))
+  assert.equal(at('2028-01-01T00:00Z').events.length, 0)
+})
+test('Lithuanian tournament fees change after early registration and expire after closing', () => {
+  const tariffs = [[4, '02-14', 30, '02-19', 40], [7, '03-14', 30, '03-18', 40],
+    [10, '04-11', 40, '04-15', 50], [12, '04-25', 30, '04-30', 40], [30, '11-07', 50, '11-11', 60]]
+  for (const [id, early, first, close, last] of tariffs) {
+    const row = data.events.find(e => e.id === 'dtt-' + id)
+    const at = (date, offset) => estimate(row, { now: Date.parse('2027-' + date + 'T12:00Z') + offset * 86400000 })
+    assert.equal(at(early, 0).fee, first)
+    assert.equal(at(early, 1).fee, last)
+    assert.equal(at(close, 0).fee, last)
+    assert.equal(at(close, 1).fee, null)
+    assert(!at(close, 1).complete)
+  }
+})
+test('Brno registration tiers follow Riga dates and fee filter', () => {
+  const row = data.events.find(e => e.id === 'training-brno-no-gi')
+  for (const [date, fee] of [['01-31', 80], ['02-01', 100], ['02-28', 100], ['03-01', 120]]) {
+    const settings = { now: Date.parse('2027-' + date + 'T09:00:00Z') }
+    assert.equal(estimate(row, settings).fee, fee)
+    assert.equal(view('all', { settings, maxFee: fee - 1 }).events.some(e => e.id === row.id), false)
+  }
+})
+test('missing or expired airfares cannot pass the trip budget, manual fares still can', () => {
+  for (const [id, airport] of [['training-piranha', 'VNO'], ['training-amsterdam-gi', 'RIX']]) {
+    const row = { ...data.events.find(e => e.id === id), fee: '10 €' }
+    const settings = { now: stayNow, airport, transport: 'plane', quotes }
+    const count = opts => selectSchedule({ year: 2027, events: [row], mats: [] },
+      { month: row.date.slice(5, 7), group: 'all', settings: opts, maxTotal: 1000 }).events.length
+    assert.equal(count(settings), 1)
+    for (const opts of [{ ...settings, quotes: {} }, { ...settings, now: Date.parse('2027-01-09') }]) {
+      const p = estimate(row, opts)
+      assert(p.estimatedFlight && !p.complete)
+      assert.equal(count(opts), 0)
+      assert.equal(count({ ...opts, airfare: 200 }), 1)
+    }
+  }
+})
+test('two daily return trips charge fuel twice and daily parking once per car', () => {
+  const base = { ...staySettings, transport: 'car', groupSize: 10, people: 5, fuel: 2, consumption: 10 }
+  const route = { 'venue.training-berserk-riga.manual.mode': 'car',
+    'venue.training-berserk-riga.manual.rounds': '2', 'venue.training-berserk-riga.manual.out': '3',
+    'venue.training-berserk-riga.manual.back': '4', 'venue.training-berserk-riga.manual.parking': '5' }
+  const trip = estimate(riga, { ...base, venue: route })
+  assert.equal(trip.venue.daily, 15.6)
+  assert.equal(trip.venue.total, 46.8)
+  assert.equal(trip.groupTotal, estimate(riga, base).groupTotal + 46.8)
+  assert.equal(estimate(weekend, { ...base, venue: route }).venue.total, 0)
+})
+test('selected routes match the lodging and gym, parking unknown is distinct from free', () => {
+  const row = { ...riga, fee: '10 €' }
+  const base = { ...staySettings, transport: 'car' }
+  const [q, hidden] = estimate(row, base).lodging.windows[0].offers
+  const pick = (offer, extra = {}) => estimate(row, { ...base, stayPicks: { [row.id]: offer.key }, ...extra })
+  assert.equal(q.commute.out, 2.86)
+  assert.equal(q.commute.back, 3.68)
+  assert(!pick(q).complete)
+  const venue = { [q.commute.prefix + 'parking']: '0' }
+  assert(pick(q, { venue }).complete)
+  assert(!pick(hidden, { venue }).venue.known)
+  assert(!estimate({ ...row, address: 'Changed' }, base).lodging.windows[0].offers[0].commute.url)
+  assert.equal(pick(q, { venue: { [q.commute.prefix + 'mode']: 'walk' } }).venue.total, 0)
+  assert.equal(pick(q, { transport: 'train' }).venue.daily, 15)
+})
+test('Piranha venue parking is separate from the airport and uses event days only', () => {
+  const row = data.events.find(e => e.id === 'training-piranha')
+  const base = { ...staySettings, people: 5, transport: 'plane', airport: 'VNO', quotes }
+  const q = estimate(row, base).lodging.windows.find(w => w.active).offers[0]
+  const picked = { ...base, stayPicks: { [row.id]: q.key } }
+  const p = estimate(row, { ...picked, venue: { [q.commute.prefix + 'mode']: 'car' } })
+  assert.equal(p.venue.visits, 4)
+  assert.equal(p.venue.parking, 7.88)
+  assert.equal(p.flight.parkingDays, 5)
+  assert.equal(p.flight.parking, estimate(row, base).flight.parking)
+  assert.equal(p.venue.daily, 8.34)
+  assert.equal(p.venue.total, 33.36)
 })

@@ -1,4 +1,4 @@
-import { planRows } from './tripBudget.js'
+import { planRows, rigaDay } from './tripBudget.js'
 
 export const groups = {
   all: [],
@@ -45,7 +45,9 @@ export function selectSchedule(data, options) {
   const year = data.year
   const first = month ? year + '-' + month + '-01' : year + '-01-01'
   const last = month ? new Date(Date.UTC(year, +month, 0)).toISOString().slice(0, 10) : year + '-12-31'
-  const from = start > first ? start : first
+  const today = rigaDay(options.settings?.now)
+  const lower = (month || start || end) ? start : today
+  const from = lower > first ? lower : first
   const to = end && end < last ? end : last
   if (from > to) return { events: [], mats: [] }
   const disciplines = groups[group]
@@ -60,7 +62,7 @@ export function selectSchedule(data, options) {
     if (sport === 'wako' ? !e.wako : sport === 'kick'
       ? !e.sports.some(s => ['kick', 'k1', 'kl'].includes(s))
       : sport && !e.sports.includes(sport)) return false
-    if (e.date.length === 7) return !start && !end && (!month || e.date.slice(5) === month)
+    if (e.date.length === 7) return !start && !end && e.date >= from.slice(0, 7) && e.date <= to.slice(0, 7)
     return e.date <= to && (e.end || e.date) >= from
   })
   const includeMats = ['mat', 'all'].includes(group) && (!format || format === 'mats')

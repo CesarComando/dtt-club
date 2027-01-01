@@ -34,7 +34,7 @@ function Leg({ leg, name, date }) {
 
 const range = q => day(q.depart) + ' ↔ ' + day(q.returnOn)
 const checkedAt = q => t('Проверено') + ' ' + day(q.checked) + ' · ' + q.checked.slice(11, 16) + ' Rīga'
-const tripCost = (p, value) => (p.fee ?? 0) + p.room + p.food + p.extra + value
+const tripCost = (p, value) => (p.fee ?? 0) + p.room + p.food + p.extra + p.venue.total / p.group.count + value
 
 function FlightDates({ row, departure }) {
   const { dates, flight: f, manual } = departure
@@ -102,7 +102,7 @@ function AirportComparison({ row, chooseAirport }) {
         {selectedDates && <small>{range(selectedDates)}{f.dates?.extraDays > 0 && ' · ' + t('Жильё и еда') + ' +' + money(f.dates.extraStay)}</small>}
         <small>{t('До аэропорта')} ↔ {money(f.access)}
           {f.drives && ' · ' + t('Парковка') + ' ' + money(f.parking)}</small>
-        <small>{t('Перелёт')} {price == null ? '—' : money(f.airfare)} · {t('До зала')} ↔ {money(f.transfer)}</small>
+        <small>{t('Перелёт')} {price == null ? '—' : money(f.airfare)} · {t('От аэропорта')} ↔ {money(f.transfer)}</small>
         {!manual && q?.back.nextDay && <small className="bs-alert">{t('Прилёт на следующий день. Еда и ночлег в пути не учтены.')}</small>}
         <div className="bs-ticket-links">
           {selectedDates && link(selectedDates.search, t('Найти рейс'))}

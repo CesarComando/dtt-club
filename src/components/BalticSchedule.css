@@ -111,6 +111,14 @@
 .bs-stays .bs-ticket-links { justify-content: space-between; }
 .bs-stay, .bs-stay-total { border-top: 1px solid #454545; padding-top: .7rem; margin-top: .7rem; }
 .bs-share, .bs-stay-total strong { color: #87e3bb; font-size: .85rem; }
+.bs-route { margin-top: .55rem; padding-left: .55rem; border-left: 2px solid #736140; }
+.bs-venue { margin-top: .8rem; border-top: 1px solid #494949; padding-top: .8rem; }
+.bs-venue > button { display: block; margin-top: .5rem; }
+.bs-venue .bs-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: .7rem; }
+.bs-venue .bs-fields label:last-child { grid-column: 1 / -1; }
+.bs-venue .bs-fields input { min-width: 0; width: 100%; }
+.bs-venue-price { margin-block: .55rem; color: #87e3bb; line-height: 1.5; }
+.bs-venue-price strong { font-size: .88rem; }
 .bs-stays small { line-height: 1.4; margin-top: .32rem; }
 @media screen and (max-width: 740px) {
   .bs-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
