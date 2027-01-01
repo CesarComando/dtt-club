@@ -1,5 +1,9 @@
 // Layer 50: Budget → "Analytics".
 export default {
+  'На счёте': 'In the account',
+  'на {date}': 'as of {date}',
+  'Впишите, сколько сейчас на счёте.': 'Enter how much is in the account now.',
+  'Сколько на счёте сейчас, €': 'In the account now, €',
   'Деньги': 'Money',
   'Аналитика': 'Analytics',
   'Бюджет или аналитика': 'Budget or analytics',
