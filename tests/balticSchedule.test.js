@@ -247,16 +247,18 @@ test('weekly fare records match their actual event and use public ticket links',
     assert(Number.isFinite(Date.parse(q.checked)))
     for (const offer of q.offers) {
       const airport = offer.mode === 'plane' ? offer.from : 'RIX'
-      const p = estimate(row, { quotes, now: Date.parse(q.checked), airport })
+      const p = estimate(row, { quotes, now: Date.parse(offer.checked ?? q.checked), airport })
       const item = p.offers.find(t => t.mode === offer.mode && (t.mode !== 'plane' ||
-        (t.from === offer.from && t.out.time === offer.out.time && t.back.time === offer.back.time)))
+        (t.from === offer.from && t.out.time === offer.out.time && t.back.time === offer.back.time &&
+          t.depart === (offer.out.date ?? row.date) && t.returnOn === (offer.back.date ?? row.end ?? row.date))))
       assert(item && (item.out || item.back), id)
       if (!q.separate) assert(item.fare > 0)
       if (offer.mode === 'plane') {
         if (offer.bagKg != null) assert(item.bagReady, id)
         if (offer.bagEstimate) assert(!item.bagReady, id)
         if (new URL(offer.url).hostname === 'www.kayak.com') {
-          assert.equal(new URL(offer.url).pathname, '/flights/' + offer.from + '-' + offer.to + '/' + row.date + '/' + (row.end || row.date))
+          assert.equal(new URL(offer.url).pathname, '/flights/' + offer.from + '-' + offer.to + '/' + item.depart + '/' + item.returnOn)
+          if (offer.bagEstimate || item.extraDays) assert.equal(new URL(offer.url).searchParams.get('fs'), 'bfc=1')
         }
       }
       for (const url of [offer.out?.url, offer.back?.url, offer.url, offer.rateUrl, offer.bagUrl].filter(Boolean)) {
@@ -364,4 +366,123 @@ test('airport overrides are independent and an overnight return only adds parkin
   assert.equal(at('RIX').manual, true)
   assert.equal(at('VNO').manual, false)
   assert(p.departures.every(d => ticketSearch(compareRow, d.flight)[2][2].includes('fs=bfc%3D1')))
+})
+
+const shiftedAir = (price, early, late, overnight = false) => quotedAir('RIX', price, {
+  out: { ...leg(), date: early ? '2027-01-07' : weekend.date },
+  back: { ...leg(), date: late ? '2027-01-11' : weekend.end, nextDay: overnight },
+})
+test('all four date pairs use the whole spend, with parking shared and extra meals outside a package', () => {
+  const flights = [quotedAir('RIX', 180), shiftedAir(150, true, false), shiftedAir(110, false, true), shiftedAir(90, true, true)]
+  const p = compareFlights(flights)
+  const d = p.departures.find(d => d.active)
+  assert.deepEqual(d.dates.map(w => w.best.adjusted), [223.28, 249.78, 209.78, 246.28])
+  assert.equal(p.flight.airfare, 110)
+  assert.equal(p.flight.parkingDays, 4)
+  assert.equal(p.total, 349.78)
+  const full = { ...compareRow, board: 'full' }
+  const params = { ...settings, transport: 'plane', quotes: { test: { ...mock, offers: flights } } }
+  const pkg = estimate(full, params)
+  assert.equal(pkg.total, 219.78)
+  const filtered = maxTotal => selectSchedule({ year: 2027, events: [full], mats: [] },
+    { group: 'all', settings: params, maxTotal }).events.length
+  assert.equal(filtered(219.77), 0)
+  assert.equal(filtered(219.78), 1)
+  assert.equal(estimate(full, { ...params, transport: 'bus', busFare: 10 }).total, 30)
+  assert.equal(compareFlights(flights, { airfare: 100 }).total, 283.28)
+})
+test('a late landing affects parking only, no parking for public access to the airport', () => {
+  const flights = [shiftedAir(100, true, true, true)]
+  const p = compareFlights(flights, { room: 40, food: 12, parking: 8, people: 2 })
+  assert.equal(p.flight.parkingDays, 6)
+  assert.equal(p.flight.parking, 24)
+  assert.equal(p.extension, 104)
+  const paid = compareFlights(flights, { toAirport: 10 })
+  assert.equal(paid.flight.parking, 0)
+  assert.equal(paid.total, 393.6)
+})
+test('date search crosses years and leap day, rejects mismatches, old prices and impossible itineraries', () => {
+  for (const [date, before, after] of [['2027-12-31','2027-12-30','2028-01-01'], ['2028-03-01','2028-02-29','2028-03-02']]) {
+    const p = estimate({ ...compareRow, date, end: undefined }, { now })
+    for (const d of p.departures) {
+      assert.equal(new Set(d.dates.map(w => w.search)).size, 4)
+      assert(d.dates[3].search.includes(before + '/' + after))
+    }
+  }
+  const q = shiftedAir(90, true, false)
+  const p = compareFlights([{ ...q, out: { ...q.out, date: '2027-01-06' } },
+    { ...q, checked: '2026-12-01T10:00:00Z' }, { ...q, back: { ...q.back, date: '2027-01-09' } },
+    { ...q, url: 'https://www.kayak.com/flights/RIX-GDN/2027-01-08/2027-01-10' },
+    { ...q, separate: true }, { ...q, out: { ...q.out, nextDay: true } }])
+  assert.equal(p.offers.length, 0)
+  const fresh = compareFlights([{ ...q, checked: '2027-01-05T13:00:00+02:00' },
+    quotedAir('RIX', 50, { checked: '2026-12-29T13:00:00+02:00' })],
+    { now: Date.parse('2027-01-06T22:00:00+02:00') })
+  assert.equal(fresh.offers.length, 1)
+  assert.equal(fresh.flight.airfare, 90)
+  assert.equal(compareFlights([{ ...q, checked: '2027-01-05T13:00:00+02:00' }],
+    { now: Date.parse('2027-01-07T22:00:00+02:00') }).offers.length, 0)
+})
+test('one whole room for three, two rooms for five, fixed costs round only after sharing', () => {
+  const opts = { transport: 'bus', busFare: 10, room: 100, perRoom: 3, groupSize: 3 }
+  const three = estimate(weekend, opts)
+  assert.equal(three.group.rooms, 1)
+  assert.equal(three.groupRoom, 200)
+  assert.equal(three.total.toFixed(2), '156.67')
+  assert.equal(three.groupTotal, 470)
+  const five = estimate(weekend, { ...opts, groupSize: 5 })
+  assert.equal(five.group.rooms, 2)
+  assert.equal(five.group.cars, 2)
+  assert.equal(five.groupTotal, 850)
+  assert.equal(five.total, 170)
+  assert.equal(estimate({ ...weekend, board: 'full' }, opts).groupTotal, 90)
+})
+test('apartments are rented whole and are shared for both regular nights and extended flights', () => {
+  const opts = { lodging: 'flat', groupSize: 10, flatCapacity: 10, flatRate: 150, people: 5 }
+  const one = compareFlights([shiftedAir(100, true, true)], opts)
+  assert.equal(one.group.cars, 2)
+  assert.equal(one.group.rooms, 1)
+  assert.equal(one.groupRoom, 600)
+  assert.equal(one.flight.parking, 6)
+  assert.equal(one.flight.dates.extraRoom, 30)
+  assert.equal(one.groupTotal, 3117.44)
+  const two = compareFlights([shiftedAir(100, true, true)], { ...opts, flatCapacity: 5 })
+  assert.equal(two.group.rooms, 2)
+  assert.equal(two.groupTotal - one.groupTotal, 600)
+  const cars = estimate(weekend, { ...opts, transport: 'car', fuel: 2, consumption: 10 })
+  assert.equal(cars.road.toFixed(2), '17.84')
+  assert.equal(cars.groupTotal, 1178.4)
+})
+test('missing flat price is not free, never wins a date comparison or passes a spending cap', () => {
+  const opts = { lodging: 'flat', groupSize: 5, flatCapacity: 5 }
+  const p = compareFlights([shiftedAir(5, true, true),quotedAir('RIX', 200)], opts)
+  assert.equal(p.flight.airfare, 200)
+  assert(p.unknownStay && !p.complete)
+  assert.equal(selectSchedule({ year: 2027, events: [weekend], mats: [] },
+    { group: 'all', settings: opts, maxTotal: 500 }).events.length, 0)
+  assert(estimate({ ...weekend, board: 'full' }, opts).complete)
+  assert(estimate(weekend, { ...opts, flatRate: 0 }).complete)
+})
+test('accommodation included during a camp is only billed for the two added nights', () => {
+  const p = estimate({ ...compareRow, board: 'full' }, { ...settings, transport: 'plane',
+    quotes: { test: { ...mock, offers: [shiftedAir(100, true, true)] } },
+    lodging: 'flat', groupSize: 5, flatCapacity: 5, flatRate: 150, toAirport: 10 })
+  assert.equal(p.room, 0)
+  assert.equal(p.food, 0)
+  assert.equal(p.groupRoom, 300)
+  assert.equal(p.extension, 100)
+  assert.equal(p.groupTotal, 1268)
+  assert.equal(p.flight.parking, 0)
+})
+test('sharing an apartment can change the best date without applying a discount to the airfare', () => {
+  const fares = [quotedAir('RIX', 180), shiftedAir(135, false, true)]
+  const group = { lodging: 'flat', flatCapacity: 10, flatRate: 150, people: 5 }
+  const five = compareFlights(fares, { ...group, groupSize: 5 })
+  const ten = compareFlights(fares, { ...group, groupSize: 10 })
+  assert.equal(five.flight.airfare, 180)
+  assert.equal(ten.flight.airfare, 135)
+  assert.equal(ten.flight.dates.returnOn, '2027-01-11')
+  assert.equal(ten.flight.dates.extraRoom, 15)
+  assert.equal(ten.flight.dates.extraFood, 20)
+  assert.equal(ten.flight.parkingDays, 4)
 })

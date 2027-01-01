@@ -14,8 +14,8 @@ const sports = {
   wrestling: t('Спортивная борьба'), jiujitsu: t('Джиу-джитсу'), thai: t('Муай-тай'),
 }
 const formats = {
-  '': t('Все форматы'), competitions: t('Соревнования'), mats: t('Открытые ковры'),
-  camps: t('Сборы'), seminars: t('Семинары'), sparring: t('Спарринги'),
+  '': t('Все форматы'), competitions: t('Соревнования'), sparring: t('Спарринги'),
+  camps: t('Сборы'), seminars: t('Семинары'), mats: t('Открытые ковры'),
 }
 const regionNames = new Intl.DisplayNames([locale()], { type: 'region' })
 const countryName = code => code === 'baltic' ? t('Балтия') : regionNames.of(code)
@@ -146,7 +146,7 @@ export default function BalticSchedule() {
   </>
   return (
     <section className="bs">
-      <h1 className="text-2xl">{t('Европа')} {data.year}</h1>
+      <h1 className="text-2xl">{t('Мероприятия')} · {t('Европа')} {data.year}</h1>
       <div className="bs-switch" role="group" aria-label={t('Выбрать направление')}>
         {Object.entries(labels).map(([key, label]) =>
           <button key={key} type="button" aria-pressed={key === group} onClick={() => change({

@@ -1,5 +1,8 @@
 // Меню и общие слова.
 export default {
+  'Мероприятия': 'Pasākumi',
+  'Календарь': 'Kalendārs',
+  'Обзор': 'Pārskats',
   'Главная': 'Sākums',
   'Статьи': 'Raksti',
   'Кабинет': 'Profils',
