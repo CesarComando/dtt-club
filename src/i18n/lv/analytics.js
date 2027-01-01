@@ -1,5 +1,9 @@
 // Слой 50: Бюджет → «Аналитика».
 export default {
+  'На счёте': 'Kontā',
+  'на {date}': 'uz {date}',
+  'Впишите, сколько сейчас на счёте.': 'Ierakstiet, cik šobrīd ir kontā.',
+  'Сколько на счёте сейчас, €': 'Cik šobrīd kontā, €',
   'Деньги': 'Nauda',
   'Аналитика': 'Analītika',
   'Бюджет или аналитика': 'Budžets vai analītika',
