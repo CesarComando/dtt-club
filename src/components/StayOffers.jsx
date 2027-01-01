@@ -1,3 +1,4 @@
+import VenueTravel, { RoutePreview } from './VenueTravel.jsx'
 import { useState } from 'react'
 import { t } from '../lib/i18n.jsx'
 
@@ -6,9 +7,10 @@ const day = v => v.slice(8, 10) + '.' + v.slice(5, 7)
 const nights = w => day(w.start) + ' – ' + day(w.finish) + ' · ' + t('Ночей') + ' ' + w.nights
 const external = (url, name) => <a href={url} target="_blank" rel="noreferrer">{name} ↗</a>
 
-export default function StayOffers({ row, change }) {
+export default function StayOffers({ row, change, values }) {
   const { lodging, group, fee, total, groupTotal } = row.trip
-  if (!lodging) return null
+  const venue = <VenueTravel row={row} change={change} values={values} />
+  if (!lodging) return row.city && row.km !== 0 ? <section className="bs-stays">{venue}</section> : null
   const active = lodging.windows.find(w => w.active) ?? lodging.windows[0]
   return <section className="bs-stays" aria-label={t('Жильё')}>
     <div className="bs-offer-head">
@@ -22,9 +24,10 @@ export default function StayOffers({ row, change }) {
     </div>
     {lodging.included && <small>{t('Жильё в пакете. Поиск только на дополнительные ночи.')}</small>}
     <StayWindow key={active.booking} {...{ lodging, group, active, change }} id={row.id} />
+    {venue}
     {lodging.chosen && <div className="bs-stay-total">
       <strong>✓ {lodging.chosen.name}</strong>
-      <small>{t('Поездка')} ≈ {money(total)} {t('на человека')} · {t('На группу')} ≈ {money(groupTotal)}
+      <small>{row.trip.complete ? t('Поездка') : t('Учтённые расходы')} ≈ {money(total)} {t('на человека')} · {t('На группу')} ≈ {money(groupTotal)}
         {fee == null && ' + ' + t('взнос уточнить')}</small>
     </div>}
   </section>
@@ -57,6 +60,7 @@ function StayWindow({ lodging, group, active, change, id }) {
         {q.beds < group.count && <small className="bs-alert">{t('Кроватей меньше, чем гостей.')}</small>}
         <small>{q.provider === 'Booking.com' ? t('Налоги и сборы включены') : t('Итог Airbnb. Проверьте местные сборы.')}
           {' · '}{t('Проверено')} {day(q.checked)} · {q.checked.slice(11, 16)} Rīga</small>
+        <RoutePreview trip={q.commute} />
         <div className="bs-ticket-links">
           {external(q.url, q.provider)}
           {w.active && <button type="button" aria-pressed={selected}

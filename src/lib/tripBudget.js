@@ -1,5 +1,6 @@
 import { airports, flightEstimate } from './flightEstimate.js'
 import { flightWindows, ticketOptions } from './ticketOptions.js'
+import { venueTravel } from './venueTravel.js'
 import { stayOptions } from './stayOptions.js'
 
 // Planning rates, not payment quotes. ECB reference rates, 30 December 2026.
@@ -22,7 +23,14 @@ function publicFare(row, mode, override) {
   return Math.round(row.km * (mode === 'bus' ? 0.06 : 0.09) * 100) / 100 * 2
 }
 
-export function feeEUR(row, option) {
+const riga = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Riga' })
+export const rigaDay = (now = Date.now()) => riga.format(now)
+
+export function feeEUR(row, option, now) {
+  if (!option && row.feeSchedule) {
+    const day = rigaDay(now)
+    return row.feeSchedule.find(tier => day <= tier.until)?.eur ?? null
+  }
   const currency = row.fee?.match(/(PLN|BRL|€)$/)?.[1]
   const price = option?.price ?? row.fee?.replace(/\s/g, '').match(/\d+(?:[.,]\d+)?/)?.[0]
   if (price == null || !eurRates[currency]) return null
@@ -106,22 +114,28 @@ export function estimate(row, settings = {}, option) {
     train: ground('train'), bus: ground('bus') }
   const road = mode === 'car' ? car : 0
   const tickets = mode === 'car' ? ferry : fares[mode]
-  const fee = feeEUR(row, option)
+  const fee = feeEUR(row, option, input.now)
+  const estimatedFlight = mode === 'plane' && !active.manual && !active.quote
   const dates = mode === 'plane' ? flight.dates : null
   const lodging = stayOptions(row, days, stay, group.count, dates, input)
   const chosen = lodging?.chosen
+  const commute = q => venueTravel(row, q, days, group, mode, input, eurRates.PLN)
+  for (const w of lodging?.windows ?? []) {
+    for (const q of w.offers) q.commute = commute(q)
+  }
+  const venue = chosen?.commute ?? commute()
   const unknownStay = !chosen && !stay && nights > 0 && group.nightly == null
   const room = chosen ? chosen.eur / group.count : stay ? 0 : nights * (input.room ?? 0)
   const extension = (chosen ? dates?.extraFood : dates?.extraStay) ?? 0
   // Multiply unrounded allocations, so three shares of a €100 room still total €100.
   const travel = mode === 'plane' ? flight.airfare + flight.access + flight.transfer + flight.parking : fares[mode] ?? 0
   const groupRoom = chosen?.eur ?? (group.nightly ?? 0) * ((stay ? 0 : nights) + (dates?.extraDays ?? 0))
-  const groupTotal = cents(groupRoom + group.count * ((fee ?? 0) + travel + food + input.extra +
+  const groupTotal = cents(groupRoom + venue.total + group.count * ((fee ?? 0) + travel + food + input.extra +
     (mode === 'plane' ? flight.dates?.extraFood ?? 0 : 0)))
   const total = cents(groupTotal / group.count)
   return { days, nights, board, fee, road, tickets, mode, fares, flight, offers, departures, roundKm, food, room, stay, meals,
     extra: input.extra, extension, total, group, groupRoom, groupTotal, unknownStay, lodging,
-    complete: !unknownStay && fee != null && fares[mode] != null }
+    estimatedFlight, venue, complete: !venue.incomplete && !estimatedFlight && !unknownStay && fee != null && fares[mode] != null }
 }
 
 const within = (value, limit) => limit === '' || limit == null || (value != null && value <= Number(limit))

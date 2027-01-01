@@ -1,3 +1,5 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { rigaDay } from '../lib/tripBudget.js'
 import { useSearchParams } from 'react-router-dom'
 import StayOffers from './StayOffers.jsx'
 import { lang, locale, t } from '../lib/i18n.jsx'
@@ -35,7 +37,10 @@ const monthName = n => new Date(2027, n - 1, 1).toLocaleDateString(locale(), { m
 const months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'))
 const weekday = date => date.toLocaleDateString(locale(), { weekday: 'short' })
 const dayMonth = date => date.slice(8) + '.' + date.slice(5, 7)
-const cost = row => row.fee ? (row.from ? t('от') + ' ' : '') + row.fee : '—'
+const cost = row => {
+  if (row.feeSchedule) return row.trip.fee == null ? t('Срок прошёл') : row.trip.fee + ' €'
+  return row.fee ? (row.from ? t('от') + ' ' : '') + row.fee : '—'
+}
 const distance = row => row.km == null ? '—' : row.km === 0 ? t('Дома') : row.km + ' ' + t('км')
 const city = row => (lang === 'ru' && row.cityRu) || row.city || t('Город уточняется')
 const join = parts => parts.filter(Boolean).join(' · ')
@@ -57,7 +62,7 @@ function SourceLinks({ row }) {
   return <div className="bs-links">
     {info && <p>{info}</p>}
     {row.poster && <a href={row.poster} target="_blank" rel="noreferrer">{t('Афиша')} ↗</a>}
-    <a href={row.url} target="_blank" rel="noreferrer">{t('Источник')} ↗</a>
+    <a href={row.url} target="_blank" rel="noreferrer">{row.lastSaturday ? t('Сайт зала') : t('Источник')} ↗</a>
     {row.registration && <a href={row.registration} target="_blank" rel="noreferrer">Smoothcomp ↗</a>}
     {row.extra && <a href={row.extra} target="_blank" rel="noreferrer">{t('Подробнее')} ↗</a>}
     {row.city && !row.city.includes('/') && <a href={'https://www.google.com/maps/dir/?api=1&origin=Daugavpils%2C+LV&destination=' + encodeURIComponent(destination) + '&travelmode=driving'} target="_blank" rel="noreferrer">{t('Маршрут')} ↗</a>}
@@ -72,7 +77,7 @@ function Slots({ mat }) {
   </>
 }
 
-function ScheduleTable({ rows, heading, openMat = false, chooseAirport, change }) {
+function ScheduleTable({ rows, heading, openMat = false, chooseAirport, change, values }) {
   const hint = openMat
     ? t('Время местное. Перед поездкой уточните расписание и гостевой взнос у клуба.')
     : t('Километры от Даугавпилса в одну сторону. Прочерк означает, что данных пока нет.')
@@ -102,7 +107,7 @@ function ScheduleTable({ rows, heading, openMat = false, chooseAirport, change }
                 <details>
                   <summary><b>{title}</b><small>{tags}</small><TripTotal trip={e.trip} /><TicketHint trip={e.trip} /></summary>
                   <SourceLinks row={e} />
-                  {!openMat && <StayOffers row={e} change={change} />}
+                  {!openMat && <StayOffers row={e} change={change} values={values} />}
                   {!openMat && <TicketOffers row={e} chooseAirport={chooseAirport} />}
                   <TripDetails row={e} />
                 </details>
@@ -120,6 +125,18 @@ function ScheduleTable({ rows, heading, openMat = false, chooseAirport, change }
 
 export default function BalticSchedule() {
   const [params, setParams] = useSearchParams()
+  const current = useRef(params)
+  useLayoutEffect(() => { current.current = params }, [params])
+  const [, setDay] = useState(() => rigaDay())
+  useEffect(() => {
+    const check = () => setDay(rigaDay())
+    const timer = setInterval(check, 30000)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [])
   const group = Object.hasOwn(groups, params.get('group')) ? params.get('group') : 'all'
   const month = months.includes(params.get('month')) ? params.get('month') : ''
   const country = regions.includes(params.get('country')) ? params.get('country') : ''
@@ -130,8 +147,9 @@ export default function BalticSchedule() {
   const options = readOptions(params, data.year)
   const { events, mats } = selectSchedule(data, { group, sport, format, month, country, ...options })
   const change = updates => {
-    const next = new URLSearchParams(params)
+    const next = new URLSearchParams(current.current)
     for (const [key, value] of Object.entries(updates)) value ? next.set(key, value) : next.delete(key)
+    current.current = next
     setParams(next, { replace: true })
   }
   const location = country && countryName(country)
@@ -143,7 +161,7 @@ export default function BalticSchedule() {
   const title = join([format && formats[format], (!format || group !== 'all') && titles[group], ...filters])
   const chooseAirport = code => change({ ...airportChange(params, options.settings.airport, code), transport: 'plane' })
   const tables = <>
-    {events.length > 0 && <ScheduleTable rows={events} heading={title} chooseAirport={chooseAirport} change={change} />}
+    {events.length > 0 && <ScheduleTable rows={events} values={options.settings.venue} heading={title} chooseAirport={chooseAirport} change={change} />}
     {mats.length > 0 && <ScheduleTable rows={mats} openMat heading={join([t('Открытые ковры'), ...filters])} />}
   </>
   return (
@@ -172,11 +190,12 @@ export default function BalticSchedule() {
           {choices.map(s => <option key={s} value={s}>{sports[s]}</option>)}
         </select>
         <select aria-label={t('Месяц')} value={month} onChange={e => change({ month: e.target.value, start: '', end: '' })}>
-          <option value="">{t('Весь год')}</option>
+          <option value="">{t('Предстоящие')}</option>
           {months.map(n => <option key={n} value={n}>{monthName(+n)}</option>)}
         </select>
         <button type="button" disabled={!events.length && !mats.length} className="btn-outline" onClick={() => window.print()}>{t('Печать А4')}</button>
       </div>
+      {!month && !options.start && !options.end && <p className="bs-note">{t('Чтобы увидеть прошедшие события, выберите месяц или даты.')}</p>}
       <TripControls options={options} change={change} params={params} year={data.year} />
       {format === 'camps' && <p className="bs-note">{t('Подборка DTT для 16+. Допуск до 18 лет уточняйте у организатора.')}</p>}
       {options.start && options.end && options.start > options.end &&
