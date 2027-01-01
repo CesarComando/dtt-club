@@ -17,6 +17,20 @@ const airFields = {
   toAirport: t('До аэропорта в одну сторону, €'), fromAirport: t('До зала в одну сторону, €'),
 }
 const ticketFields = { trainFare: t('Поезд в одну сторону, €'), busFare: t('Автобус в одну сторону, €') }
+const localFields = ['airfare', 'parking', 'toAirport']
+const savedFields = Object.keys(airports).flatMap(code => localFields.map(key => key + code))
+
+export function airportChange(params, current, next) {
+  const updates = { airport: next }
+  if (current !== next) {
+    for (const key of localFields) {
+      updates[key + current] = numeric(params, key)
+      updates[key] = numeric(params, key + next)
+      updates[key + next] = ''
+    }
+  }
+  return updates
+}
 
 const numeric = (params, key) => {
   const s = params.get(key)
@@ -44,6 +58,15 @@ export function readOptions(params, year) {
   options.settings.transport = Object.hasOwn(transport, mode) ? mode : 'auto'
   const airport = params.get('airport')
   options.settings.airport = Object.hasOwn(airports, airport) ? airport : 'RIX'
+  options.settings.byAirport = {}
+  for (const code of Object.keys(airports)) {
+    const saved = {}
+    for (const key of localFields) {
+      const value = numeric(params, key + code)
+      if (value !== '') saved[key] = Number(value)
+    }
+    options.settings.byAirport[code] = saved
+  }
   for (const key of [...Object.keys(ticketFields), 'toAirport', 'fromAirport']) {
     const fare = numeric(params, key)
     if (fare !== '') options.settings[key] = Number(fare)
@@ -89,7 +112,7 @@ export function TripControls({ options, change, year, params }) {
         <legend>{t('Авиапоездка')}</legend>
         <div className="bs-fields">
           <label>{t('Аэропорт вылета')}
-            <select name="airport" value={settings.airport} onChange={e => change({ airport: e.target.value })}>
+            <select name="airport" value={settings.airport} onChange={e => change(airportChange(params, settings.airport, e.target.value))}>
               {Object.entries(airports).map(([code, a]) =>
                 <option key={code} value={code}>{code} · {a.name}</option>)}
             </select>
@@ -100,7 +123,7 @@ export function TripControls({ options, change, year, params }) {
           ? t('Машина и парковка на всех') : t('Своя цена до аэропорта, без парковки')}</p>
         <p>{t('Укажите авиабилет сразу в обе стороны с багажом. Для наземных участков введите цену на человека в одну сторону. Обратный путь учтём автоматически.')}</p>
         <p>{t('По умолчанию до вылета считаем топливо и парковку за дни события. После прилёта — 0,20 €/км до города сборов, минимум 5 € за каждую сторону. Если трансфер включён, укажите 0.')}</p>
-        <p>{t('Цены примерные и применяются ко всей подборке. Аэропорт прилёта — ориентир. Проверьте рейсы, даты и пересадки.')}</p>
+        <p>{t('Цены билета с багажом, парковки и дороги до аэропорта сохраняются отдельно для каждого аэропорта и применяются ко всей подборке.')}</p>
       </fieldset>}
       <p>{t('Сначала учитываем вашу цену, затем тариф на даты поездки. Если цены нет, используем оценку.')}</p>
       <div className="bs-fields">{fields(rates, true)}{fields(ticketFields, true)}</div>
@@ -110,7 +133,7 @@ export function TripControls({ options, change, year, params }) {
       <p>{t('Оценка за дни мероприятия. Если питание и жильё не подтверждены, закладываем их в бюджет. Дополнительные ночи, платные дороги, страховку и прочую парковку добавьте в прочие расходы. Цены билетов и жилья ориентировочные.')}</p>
       <p>{t('При нескольких тарифах расчёт за полную программу, если лимиты не требуют более короткого варианта. Цены от минимального тарифа. Допуск участников 16–17 лет уточните у организатора.')}</p>
       <p><a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noreferrer">ECB 30.12.2026</a> · 1 € ≈ 4.44 PLN / 6.01 BRL · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OSRM © OpenStreetMap</a></p>
-      <button type="button" onClick={() => change(Object.fromEntries(['transport', 'airport', ...Object.keys(airFields), ...Object.keys(ticketFields), ...Object.keys(rates)].map(k => [k, ''])))}>{t('Вернуть исходные значения')}</button>
+      <button type="button" onClick={() => change(Object.fromEntries(['transport', 'airport', ...savedFields, ...Object.keys(airFields), ...Object.keys(ticketFields), ...Object.keys(rates)].map(k => [k, ''])))}>{t('Вернуть исходные значения')}</button>
     </details>
   </div>
 }
@@ -121,6 +144,7 @@ export function TripTotal({ trip }) {
   return <span className="bs-estimate">{t('Поездка')} ≈ {euros(trip.total)}
     {(['train', 'bus'].includes(trip.mode) || (trip.mode === 'car' && trip.offers.length > 0)) && ' · ' + transport[trip.mode]}
     {trip.mode === 'plane' && ' · ' + trip.flight.departure + ' ↔ ' + trip.flight.arrival}
+    {trip.mode === 'plane' && !trip.departures.find(d => d.active)?.ready && ' · ' + t('Багаж уточнить')}
     {trip.fee == null && ' + ' + t('взнос уточнить')}</span>
 }
 
@@ -138,6 +162,7 @@ export function TripDetails({ row }) {
       {line('Daugavpils ↔ ' + f.departure + ' · 2 × ' + f.originKm + ' ' + t('км'), fare(f.access))}
       {f.drives && line(t('Парковка') + ' · ' + (f.parkingDays ?? p.days) + ' ' + t('дн.'), fare(f.parking))}
       {line(t('Самолёт') + ' · ' + f.departure + ' ↔ ' + f.arrival, fare(f.airfare))}
+      {!p.departures.find(d => d.active)?.ready && <small className="bs-alert">{t('Багаж уточнить')}</small>}
       {line(f.arrival + ' ↔ ' + row.city + ' · 2 × ' + f.km + ' ' + t('км'), fare(f.transfer))}
     </> : p.mode === 'car' ? line(t('Топливо') + ' ↔' + (p.roundKm == null ? '' : ' ' + p.roundKm + ' ' + t('км')), fare(p.road)) :
       line(transport[p.mode] + ' ↔', fare(p.tickets))}

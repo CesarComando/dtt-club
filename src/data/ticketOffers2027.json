@@ -108,19 +108,63 @@
     "city": "Władysławowo",
     "date": "2027-02-25",
     "end": "2027-02-28",
-    "checked": "2026-12-31T21:01:00+02:00",
+    "checked": "2027-01-01T00:42:00+02:00",
     "offers": [
       {
         "mode": "plane",
         "from": "RIX",
         "to": "GDN",
-        "out": { "time": "06:30–09:20", "line": "SAS + Ryanair · CPH" },
+        "out": { "time": "06:30–14:00", "line": "Ryanair · ARN" },
         "back": { "time": "16:55–23:25", "line": "Ryanair · KRK" },
-        "usd": 133,
+        "usd": 229,
         "usdRate": 1.0585,
         "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
         "selfTransfer": true,
-        "url": "https://www.kayak.com/flights/RIX-GDN/2027-02-25/2027-02-28?sort=price_a"
+        "bagEstimate": true,
+        "url": "https://www.kayak.com/flights/RIX-GDN/2027-02-25/2027-02-28?sort=price_a&fs=bfc%3D1"
+      },
+      {
+        "mode": "plane",
+        "from": "VNO",
+        "to": "GDN",
+        "out": { "time": "11:25–14:50", "line": "SAS Standard · CPH" },
+        "back": { "time": "19:30–01:30", "line": "SAS Standard · CPH", "nextDay": true },
+        "usd": 272,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "bagKg": 23,
+        "smallBag": true,
+        "bagEur": 0,
+        "bagUrl": "https://www.flysas.com/en/travel-info/ticket-types/regular",
+        "url": "https://www.kayak.com/flights/VNO-GDN/2027-02-25/2027-02-28?sort=price_a&fs=bfc%3D1"
+      },
+      {
+        "mode": "plane",
+        "from": "VNO",
+        "to": "GDN",
+        "out": { "time": "06:15–11:15", "line": "LOT Economy Standard · WAW" },
+        "back": { "time": "18:20–22:30", "line": "LOT Economy Standard · WAW" },
+        "usd": 275,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "bagKg": 23,
+        "smallBag": true,
+        "bagEur": 0,
+        "bagUrl": "https://www.lot.com/pl/en/journey/baggage/short-haul-baggage",
+        "url": "https://www.kayak.com/flights/VNO-GDN/2027-02-25/2027-02-28?sort=price_a&fs=bfc%3D1"
+      },
+      {
+        "mode": "plane",
+        "from": "KUN",
+        "to": "GDN",
+        "out": { "time": "08:35–14:25", "line": "Ryanair · BGY" },
+        "back": { "time": "19:35–10:40", "line": "Wizz Air + Ryanair · LTN", "nextDay": true },
+        "usd": 404,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "selfTransfer": true,
+        "bagEstimate": true,
+        "url": "https://www.kayak.com/flights/KUN-GDN/2027-02-25/2027-02-28?sort=price_a&fs=bfc%3D1"
       }
     ]
   }
