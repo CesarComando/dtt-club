@@ -65,7 +65,7 @@ function FlightDates({ row, departure }) {
           <Leg leg={q.out} name={t('Туда')} date={w.depart} />
           <Leg leg={q.back} name={t('Обратно')} date={w.returnOn} />
           {q.selfTransfer && <small className="bs-alert">{t('Самостоятельные пересадки. При опоздании может понадобиться новый билет.')}</small>}
-          {!(p.unknownStay || w.unknownStay) && <small>{t('Поездка')} ≈ {money(tripCost(p, q.adjusted))}
+          {!(p.unknownStay || w.unknownStay || p.lodging?.chosen) && <small>{t('Поездка')} ≈ {money(tripCost(p, q.adjusted))}
             {p.group.shared && ' · ' + t('На группу') + ' ≈ ' + money(p.group.count * tripCost(p,
               q.fare + f.access + f.transfer + q.parking + q.extraRoom + q.extraFood))}
             {p.fee == null && ' + ' + t('взнос уточнить')}</small>}
@@ -151,7 +151,7 @@ export function TicketOffers({ row, chooseAirport }) {
         {q.back.nextDay && <small className="bs-alert">{t('Прилёт на следующий день. Еда и ночлег в пути не учтены.')}</small>}
         {q.selfTransfer && <small className="bs-alert">{t('Самостоятельные пересадки. При опоздании может понадобиться новый билет.')}</small>}
       </>}
-      {q.cost != null && !row.trip.unknownStay && <small>{t('Поездка')} ≈ {money(tripCost(row.trip, q.cost))}
+      {q.cost != null && !row.trip.unknownStay && !row.trip.lodging?.chosen && <small>{t('Поездка')} ≈ {money(tripCost(row.trip, q.cost))}
         {fee == null && ' + ' + t('взнос уточнить')}</small>}
     </div>)}
     {hasPrices && <small className="bs-alert">{count || departures.length ? t('Сверьте время с программой. Цена и наличие мест могут измениться.') :

@@ -99,6 +99,19 @@
 .bs-group .bs-fields label:first-child { grid-column: auto; }
 .bs-group .bs-group-price, .bs-group-total > b { color: #fbd277; font-weight: 600; }
 .bs-group-total { border-block: 1px solid #494949; margin-block: .6rem; padding-block: .7rem; }
+.bs-stays { margin-top: .8rem; padding: .8rem; border: 1px solid #494949; border-radius: .6rem; background: #1b1b1b; font-size: .9rem; }
+.bs-stays .bs-offer-head b { flex: 1 1 8rem; overflow-wrap: anywhere; }
+.bs-stays .bs-offer-head strong { color: #fbd277; }
+.bs-stays select { display: block; width: 100%; padding: .6rem .45rem; color: #fff; background: #111; border: 1px solid #555; border-radius: .4rem; margin-block: .55rem; }
+.bs-guest-count, .bs-stay-search, .bs-stays .bs-ticket-links { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .65rem; }
+.bs-guest-count span { margin-right: auto; }
+.bs-stays button { border-radius: .4rem; cursor: pointer; border: 1px solid #555; font-size: .85rem; padding: .48rem .6rem; min-width: 2.8rem; }
+.bs-stays button[aria-pressed=true] { border-color: #87e3bb; color: #87e3bb; background: #17362d; }
+.bs-stays a { color: #ff9a92; text-decoration: underline; text-underline-offset: .16rem; padding-block: .35rem; }
+.bs-stays .bs-ticket-links { justify-content: space-between; }
+.bs-stay, .bs-stay-total { border-top: 1px solid #454545; padding-top: .7rem; margin-top: .7rem; }
+.bs-share, .bs-stay-total strong { color: #87e3bb; font-size: .85rem; }
+.bs-stays small { line-height: 1.4; margin-top: .32rem; }
 @media screen and (max-width: 740px) {
   .bs-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bs-modes button:last-child { grid-column: span 2; }
@@ -128,7 +141,7 @@
   .bs-list .bs-fee small { display: inline; }
 }
 @media print {
-  .bs-costs, .bs-ticket-offers, .bs-ticket-hint { display: none !important; }
+  .bs-costs, .bs-stays, .bs-ticket-offers, .bs-ticket-hint { display: none !important; }
   .bs-estimate { color: #222; font-size: 8.5pt; }
   /* Keep the app shell and personal widgets off the gym noticeboard. */
   body:has(.bs) :has(.bs) > :not(:has(.bs), .bs), body:has(.bs) > :not(:has(.bs)),

@@ -1,5 +1,6 @@
 import { airports, flightEstimate } from './flightEstimate.js'
 import { flightWindows, ticketOptions } from './ticketOptions.js'
+import { stayOptions } from './stayOptions.js'
 
 // Planning rates, not payment quotes. ECB reference rates, 30 December 2026.
 export const eurRates = { PLN: 4.4395, BRL: 6.0104, '€': 1 }
@@ -87,8 +88,6 @@ export function estimate(row, settings = {}, option) {
   const meals = ['full', 'meals', 'planned'].includes(board)
   const mealDays = home || meals ? 0 : days
   const food = mealDays * input.food * (board === 'half' ? 1 / 3 : 1)
-  const unknownStay = !stay && nights > 0 && group.nightly == null
-  const room = stay ? 0 : nights * (input.room ?? 0)
   const roundKm = row.km == null ? null : (row.km - (row.ferryKm || 0)) * 2
   const car = roundKm == null ? null :
     roundKm * input.consumption / 100 * input.fuel * input.carShare
@@ -108,15 +107,20 @@ export function estimate(row, settings = {}, option) {
   const road = mode === 'car' ? car : 0
   const tickets = mode === 'car' ? ferry : fares[mode]
   const fee = feeEUR(row, option)
-  const extension = mode === 'plane' ? flight.dates?.extraStay ?? 0 : 0
+  const dates = mode === 'plane' ? flight.dates : null
+  const lodging = stayOptions(row, days, stay, group.count, dates, input)
+  const chosen = lodging?.chosen
+  const unknownStay = !chosen && !stay && nights > 0 && group.nightly == null
+  const room = chosen ? chosen.eur / group.count : stay ? 0 : nights * (input.room ?? 0)
+  const extension = (chosen ? dates?.extraFood : dates?.extraStay) ?? 0
   // Multiply unrounded allocations, so three shares of a €100 room still total €100.
   const travel = mode === 'plane' ? flight.airfare + flight.access + flight.transfer + flight.parking : fares[mode] ?? 0
-  const groupRoom = (group.nightly ?? 0) * ((stay ? 0 : nights) + (mode === 'plane' ? flight.dates?.extraDays ?? 0 : 0))
+  const groupRoom = chosen?.eur ?? (group.nightly ?? 0) * ((stay ? 0 : nights) + (dates?.extraDays ?? 0))
   const groupTotal = cents(groupRoom + group.count * ((fee ?? 0) + travel + food + input.extra +
     (mode === 'plane' ? flight.dates?.extraFood ?? 0 : 0)))
   const total = cents(groupTotal / group.count)
   return { days, nights, board, fee, road, tickets, mode, fares, flight, offers, departures, roundKm, food, room, stay, meals,
-    extra: input.extra, extension, total, group, groupRoom, groupTotal, unknownStay,
+    extra: input.extra, extension, total, group, groupRoom, groupTotal, unknownStay, lodging,
     complete: !unknownStay && fee != null && fares[mode] != null }
 }
 
