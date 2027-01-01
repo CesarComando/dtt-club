@@ -486,3 +486,93 @@ test('sharing an apartment can change the best date without applying a discount 
   assert.equal(ten.flight.dates.extraFood, 20)
   assert.equal(ten.flight.parkingDays, 4)
 })
+
+const stays = JSON.parse(readFileSync(new URL('../src/data/stayOffers2027.json', import.meta.url)))
+const riga = data.events.find(r => r.id === 'training-berserk-riga')
+const stayNow = Date.parse('2027-01-01T10:00:00+02:00')
+const staySettings = { stays, now: stayNow, groupSize: 5, transport: 'bus', busFare: 10 }
+test('every stay has a matching event, exact group, full period and a public provider link', () => {
+  for (const [id, snapshot] of Object.entries(stays)) {
+    const row = data.events.find(r => r.id === id)
+    assert(row)
+    for (const q of snapshot.offers) {
+      const { windows } = estimate(row, { stays, now: Date.parse(q.checked), groupSize: q.guests }).lodging
+      const w = windows.find(w => w.start === (q.in ?? row.date) && w.finish === (q.out ?? row.end))
+      const offers = w.offers.filter(o => o.slug === q.slug && o.eur === q.eur)
+      assert.equal(offers.length, 1, id)
+      const url = new URL(offers[0].url)
+      const b = q.provider === 'Booking.com'
+      assert.equal(url.origin, b ? 'https://www.booking.com' : 'https://www.airbnb.com')
+      assert.equal(url.searchParams.get(b ? 'checkin' : 'check_in'), w.start)
+      assert.equal(url.searchParams.get(b ? 'checkout' : 'check_out'), w.finish)
+      assert.equal(Number(url.searchParams.get(b ? 'group_adults' : 'adults')), q.guests)
+      if (b) assert.equal(Number(url.searchParams.get('no_rooms')), q.units)
+      assert(!/session|token|sid=/.test(url.search))
+    }
+  }
+})
+test('a group price replaces lodging once and is not multiplied by rooms or nights', () => {
+  const row = { ...riga, fee: '10 €' }
+  const opts = { ...staySettings, lodging: 'flat', flatCapacity: 2 }
+  const base = estimate(row, opts)
+  assert(base.unknownStay)
+  const selected = base.lodging.windows[0].offers[0]
+  const settings = { ...opts, stayPicks: { [row.id]: selected.key } }
+  const priced = estimate(row, settings)
+  assert.equal(priced.groupRoom, selected.eur)
+  assert.equal(priced.groupTotal, selected.eur + 5 * (10 + 20 + 60))
+  assert.equal(priced.room, selected.eur / 5)
+  assert(priced.complete)
+  const filtered = maxTotal => selectSchedule({ year: 2027, events: [row], mats: [] },
+    { group: 'all', settings, maxTotal }).events.length
+  assert.equal(filtered(priced.total), 1)
+  assert.equal(filtered(priced.total - 0.01), 0)
+  assert(!estimate(row, { ...settings, groupSize: 3 }).lodging.chosen)
+  assert(!estimate({ ...row, city: 'Other' }, settings).lodging.chosen)
+  assert(!estimate({ ...row, date: '2027-01-07' }, settings).lodging.chosen)
+})
+test('stale, future, mismatched and unsafe lodging snapshots never replace estimates', () => {
+  const q = { provider: 'Airbnb', slug: '34', name: 'Test', guests: 5, units: 1, eur: 300, checked: new Date(stayNow).toISOString() }
+  const snapshot = { ...weekend, offers: [q] }
+  const list = (change, time = stayNow) => estimate(weekend, { ...staySettings, now: time,
+    stays: { test: { ...snapshot, offers: [{ ...q, ...change }] } } }).lodging.windows[0].offers
+  assert.equal(list({}).length, 1)
+  for (const change of [{ guests: 4 }, { units: 2 }, { eur: 0 }, { slug: '../bad' }, { provider: 'fake' },
+    { out: weekend.date }, { checked: '2027-01-02T00:00:00Z' }]) assert.equal(list(change).length, 0)
+  assert.equal(list({}, stayNow + 7 * 86400000).length, 0)
+  const included = estimate({ ...weekend, board: 'full' }, staySettings)
+  assert.deepEqual(included.lodging.windows.map(w => w.nights), [1, 1])
+  assert(included.lodging.windows.every(w => !w.active))
+  assert.equal(estimate({ ...weekend, km: 0 }, staySettings).lodging, null)
+  assert.equal(estimate(weekend, staySettings, { days: 2 }).lodging, null)
+})
+test('an overnight stay spanning shifted flights replaces all rooms, preserves meals and parking', () => {
+  const q = { provider: 'Booking.com', slug: 'test', name: 'Test', guests: 5, units: 2, eur: 400,
+    in: '2027-01-07', out: '2027-01-11', checked: new Date(stayNow).toISOString() }
+  const options = { ...staySettings, transport: 'plane', stays: { test: { ...weekend, offers: [q] } }, people: 5 }
+  const flights = [shiftedAir(100, true, true)]
+  const p = compareFlights(flights, options)
+  const w = p.lodging.windows.find(w => w.active)
+  assert.equal(w.nights, 4)
+  const picked = { ...options, stayPicks: { test: w.offers[0].key } }
+  const changed = compareFlights(flights, picked)
+  assert.equal(changed.groupRoom, 400)
+  assert.equal(changed.groupTotal, p.groupTotal - p.groupRoom + 400)
+  assert.equal(changed.extension, 40)
+  assert.equal(changed.flight.parkingDays, 5)
+  assert(!compareFlights(flights, { ...picked, transport: 'car' }).lodging.chosen)
+})
+test('search links keep exact guests and dates for groups with no quotes and single-day tournaments', () => {
+  const row = { ...weekend, end: undefined }
+  const { windows } = estimate(row, { ...staySettings, groupSize: 7 }).lodging
+  assert.deepEqual(windows.map(w => w.nights), [1, 1, 2])
+  for (const w of windows) {
+    assert.equal(new URL(w.booking).searchParams.get('group_adults'), '7')
+    assert.equal(new URL(w.airbnb).searchParams.get('adults'), '7')
+    for (const url of [w.booking, w.airbnb]) {
+      const params = new URL(url).searchParams
+      assert.equal(params.get('checkin'), w.start)
+      assert.equal(params.get('checkout'), w.finish)
+    }
+  }
+})

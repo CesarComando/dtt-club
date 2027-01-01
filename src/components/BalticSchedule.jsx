@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router-dom'
+import StayOffers from './StayOffers.jsx'
 import { lang, locale, t } from '../lib/i18n.jsx'
 import { groups, selectSchedule, balticCountries } from '../lib/balticSchedule.js'
 import data from '../data/baltic2027.json'
@@ -71,7 +72,7 @@ function Slots({ mat }) {
   </>
 }
 
-function ScheduleTable({ rows, heading, openMat = false, chooseAirport }) {
+function ScheduleTable({ rows, heading, openMat = false, chooseAirport, change }) {
   const hint = openMat
     ? t('Время местное. Перед поездкой уточните расписание и гостевой взнос у клуба.')
     : t('Километры от Даугавпилса в одну сторону. Прочерк означает, что данных пока нет.')
@@ -101,6 +102,7 @@ function ScheduleTable({ rows, heading, openMat = false, chooseAirport }) {
                 <details>
                   <summary><b>{title}</b><small>{tags}</small><TripTotal trip={e.trip} /><TicketHint trip={e.trip} /></summary>
                   <SourceLinks row={e} />
+                  {!openMat && <StayOffers row={e} change={change} />}
                   {!openMat && <TicketOffers row={e} chooseAirport={chooseAirport} />}
                   <TripDetails row={e} />
                 </details>
@@ -141,7 +143,7 @@ export default function BalticSchedule() {
   const title = join([format && formats[format], (!format || group !== 'all') && titles[group], ...filters])
   const chooseAirport = code => change({ ...airportChange(params, options.settings.airport, code), transport: 'plane' })
   const tables = <>
-    {events.length > 0 && <ScheduleTable rows={events} heading={title} chooseAirport={chooseAirport} />}
+    {events.length > 0 && <ScheduleTable rows={events} heading={title} chooseAirport={chooseAirport} change={change} />}
     {mats.length > 0 && <ScheduleTable rows={mats} openMat heading={join([t('Открытые ковры'), ...filters])} />}
   </>
   return (
