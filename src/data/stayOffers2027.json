@@ -1,0 +1,74 @@
+{
+  "training-berserk-riga": {
+    "city": "Rīga",
+    "country": "LV",
+    "date": "2027-01-08",
+    "end": "2027-01-10",
+    "venue": "Ganību dambis 22D, k-2",
+    "routeDate": "2027-01-01",
+    "ticket": 1.5,
+    "ticketUrl": "https://www.rigassatiksme.lv/lv/biletes/bilesu-klasts-un-cenas-1/laika-bilete",
+    "routes": {
+      "46978142": { "origin": "Brīvības gatve 203A", "area": true, "out": 5.43, "back": 7.04, "walk": 4.54 },
+      "valdemara-residence-riga": { "origin": "Krišjāņa Valdemāra iela 20", "out": 2.86, "back": 3.68, "walk": 2.8 },
+      "city-nest-riga-city-center-with-self-check-in-riga": { "origin": "Krišjāņa Barona iela 21A", "out": 4.04, "back": 4.33, "walk": 3.57 }
+    },
+    "offers": [
+      { "provider": "Booking.com", "slug": "valdemara-residence-riga", "name": "Valdemara Residence", "guests": 3, "eur": 80, "units": 1, "beds": 4, "sharedBath": true, "singles": true, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Airbnb", "slug": "1462433547570957403", "name": "Rīga · City Centre", "guests": 3, "eur": 145, "units": 1, "beds": 5, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Booking.com", "slug": "valdemara-residence-riga", "name": "Valdemara Residence", "guests": 5, "eur": 108, "units": 1, "beds": 5, "sharedBath": true, "singles": true, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Airbnb", "slug": "1462433547570957403", "name": "Rīga · City Centre", "guests": 5, "eur": 169, "units": 1, "beds": 5, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Booking.com", "slug": "city-nest-riga-city-center-with-self-check-in-riga", "name": "City Nest Riga Center", "guests": 10, "eur": 403, "units": 5, "beds": 5, "sharedBath": true, "doubles": true, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Airbnb", "slug": "46978142", "name": "Dandelion Apartments", "guests": 10, "eur": 477.61, "units": 1, "beds": 12, "checked": "2027-01-01T09:17:00+02:00" }
+    ]
+  },
+  "ring-36": {
+    "city": "Tallinn",
+    "country": "EE",
+    "date": "2027-01-30",
+    "end": "2027-01-31",
+    "venue": "Tondi 17",
+    "routeDate": "2027-01-01",
+    "ticket": 2,
+    "ticketUrl": "https://tallinn.pilet.ee/en/faq",
+    "routes": {
+      "lillekula": { "origin": "Luha 18b", "out": 1.82, "back": 2.65, "walk": 1.75 },
+      "842822672572926962": { "origin": "Raekoja plats", "area": true, "out": 3.33, "back": 3.42, "walk": 3.02 }
+    },
+    "offers": [
+      { "provider": "Booking.com", "slug": "lillekula", "name": "Lilleküla Hotel", "guests": 3, "eur": 55, "units": 1, "beds": 3, "singles": true, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Booking.com", "slug": "lillekula", "name": "Lilleküla Hotel", "guests": 5, "eur": 100, "units": 2, "beds": 5, "singles": true, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Booking.com", "slug": "lillekula", "name": "Lilleküla Hotel", "guests": 10, "eur": 200, "units": 4, "beds": 10, "singles": true, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Airbnb", "slug": "1592921801098847936", "name": "Tallinn · Telliskivi", "guests": 3, "eur": 64, "units": 1, "beds": 5, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Airbnb", "slug": "1592921801098847936", "name": "Tallinn · Telliskivi", "guests": 5, "eur": 82, "units": 1, "beds": 5, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Airbnb", "slug": "842822672572926962", "name": "Tallinn · Raekoja plats", "guests": 10, "eur": 305, "units": 1, "beds": 7, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Airbnb", "slug": "1446470283140418940", "name": "Tallinn · Old Town", "guests": 10, "eur": 568.2, "units": 1, "beds": 10, "in": "2027-01-29", "checked": "2027-01-01T09:17:00+02:00" }
+    ]
+  },
+  "training-piranha": {
+    "city": "Władysławowo",
+    "country": "PL",
+    "date": "2027-02-25",
+    "end": "2027-02-28",
+    "venue": "Żeromskiego 52",
+    "routeDate": "2027-01-01",
+    "parkingPLN": 35,
+    "parkingUrl": "https://cetniewo.cos.pl/file/download?id=1465",
+    "routes": {
+      "riggawladyslawowo": { "origin": "Harcerska 4", "out": 0.56, "back": 0.56, "walk": 0.46 },
+      "1475324294859074995": { "origin": "Rybacka 5A", "out": 2.21, "back": 2.08, "walk": 1.3 },
+      "1173022673365882246": { "origin": "Maszoperii 12, Chłapowo", "out": 1.75, "back": 1.75, "walk": 1.68 },
+      "domki-letniskowe-marcelina-wladyslawowo": { "origin": "Leona Golla 7", "out": 2.67, "back": 2.62, "walk": 2.53 },
+      "770260315268681487": { "origin": "Aroniowa 4, Chłapowo", "area": true, "out": 2.59, "back": 2.61, "walk": 2.75 }
+    },
+    "offers": [
+      { "provider": "Booking.com", "slug": "riggawladyslawowo", "name": "Hotel Rigga", "guests": 3, "eur": 277, "units": 1, "breakfast": true, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Booking.com", "slug": "riggawladyslawowo", "name": "Hotel Rigga", "guests": 5, "eur": 512, "units": 2, "breakfast": true, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Booking.com", "slug": "riggawladyslawowo", "name": "Hotel Rigga", "guests": 10, "eur": 997, "units": 4, "breakfast": true, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Airbnb", "slug": "1475324294859074995", "name": "Rybacka 5A", "guests": 3, "eur": 178.58, "units": 1, "beds": 5, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Airbnb", "slug": "1173022673365882246", "name": "Maszoperii 12", "guests": 5, "eur": 192.29, "units": 1, "beds": 5, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Booking.com", "slug": "domki-letniskowe-marcelina-wladyslawowo", "name": "Domki letniskowe Marcelina", "guests": 10, "eur": 573, "units": 1, "beds": 7, "house": true, "checked": "2027-01-01T09:17:00+02:00" },
+      { "provider": "Airbnb", "slug": "770260315268681487", "name": "Gama Spa · Chłapowo", "guests": 10, "eur": 1071.88, "units": 1, "beds": 7, "house": true, "checked": "2027-01-01T09:17:00+02:00" }
+    ]
+  }
+}

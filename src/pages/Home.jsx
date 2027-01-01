@@ -33,6 +33,7 @@ export default function Home() {
             {FIRST_TRAINING_FREE ? t('Первая тренировка бесплатно') : t('Записаться')}
           </Link>
           <a href="#schedule" className="btn-outline">{t('Расписание')}</a>
+          <Link to="/events?view=calendar" className="btn-outline">{t('Мероприятия')}</Link>
         </div>
       </section>
 

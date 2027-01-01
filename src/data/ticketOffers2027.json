@@ -1,0 +1,324 @@
+{
+  "training-amsterdam-gi": {
+    "country": "NL",
+    "city": "Amsterdam",
+    "date": "2027-01-02",
+    "end": "2027-01-03",
+    "checked": "2026-12-31T21:09:00+02:00",
+    "offers": [
+      {
+        "mode": "plane",
+        "from": "RIX",
+        "to": "AMS",
+        "out": { "time": "11:50–13:10", "line": "airBaltic Mini" },
+        "back": { "time": "19:25–22:35", "line": "airBaltic Mini" },
+        "usd": 681,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "url": "https://www.kayak.com/flights/RIX-AMS/2027-01-02/2027-01-03?sort=price_a&fs=stops%3D0"
+      },
+      {
+        "mode": "plane",
+        "from": "RIX",
+        "to": "AMS",
+        "out": { "time": "07:35–09:00", "line": "airBaltic Mini" },
+        "back": { "time": "19:25–22:35", "line": "airBaltic Mini" },
+        "usd": 721,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "url": "https://www.kayak.com/flights/RIX-AMS/2027-01-02/2027-01-03?sort=price_a&fs=stops%3D0"
+      }
+    ]
+  },
+  "training-globe-family": {
+    "country": "AT",
+    "city": "Wagrain",
+    "date": "2027-01-02",
+    "end": "2027-01-06",
+    "checked": "2026-12-31T21:09:00+02:00",
+    "offers": [
+      {
+        "mode": "plane",
+        "from": "RIX",
+        "to": "SZG",
+        "out": { "time": "07:40–11:00", "line": "airBaltic · TLL" },
+        "back": { "time": "21:00–10:35", "line": "Norwegian + SAS · CPH", "nextDay": true },
+        "usd": 548,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "selfTransfer": true,
+        "url": "https://www.kayak.com/flights/RIX-SZG/2027-01-02/2027-01-06?sort=price_a"
+      }
+    ]
+  },
+  "training-shay-riga": {
+    "country": "LV",
+    "city": "Rīga",
+    "checked": "2026-12-31T21:03:00+02:00",
+    "date": "2027-01-07",
+    "separate": true,
+    "offers": [
+      {
+        "mode": "train",
+        "out": { "time": "10:51–13:59", "line": "Vivi 801", "eur": 8.9, "url": "https://www.vivi.lv/lv/" },
+        "back": { "time": "21:01–23:49", "line": "Vivi 822", "eur": 9.9, "url": "https://www.vivi.lv/lv/" }
+      },
+      {
+        "mode": "bus",
+        "out": { "time": "09:05–12:50", "line": "Lux Express", "eur": 7, "url": "https://luxexpress.eu/lv/tickets/search/?departDate=2027-01-07&currency=EUR&fromBusStopId=21902&toBusStopId=18859&adult=1" }
+      }
+    ]
+  },
+  "training-berserk-riga": {
+    "country": "LV",
+    "city": "Rīga",
+    "checked": "2026-12-31T21:03:00+02:00",
+    "date": "2027-01-08",
+    "end": "2027-01-10",
+    "mix": true,
+    "offers": [
+      {
+        "mode": "train",
+        "out": { "time": "07:40–10:59", "line": "Vivi 813", "eur": 8.9, "url": "https://www.vivi.lv/lv/" },
+        "back": { "time": "18:01–21:20", "line": "Vivi 814", "eur": 8.9, "url": "https://www.vivi.lv/lv/" }
+      },
+      {
+        "mode": "bus",
+        "out": { "time": "09:05–12:50", "line": "Lux Express", "eur": 12, "url": "https://luxexpress.eu/lv/tickets/search/?departDate=2027-01-08&currency=EUR&fromBusStopId=21902&toBusStopId=18859&adult=1" },
+        "back": { "time": "13:40–17:25", "line": "Lux Express", "eur": 7, "url": "https://luxexpress.eu/lv/tickets/search/?departDate=2027-01-10&currency=EUR&fromBusStopId=18859&toBusStopId=21902&adult=1" }
+      }
+    ]
+  },
+  "dtt-0": {
+    "country": "LV",
+    "city": "Rīga, Ķīpsala",
+    "checked": "2026-12-31T21:03:00+02:00",
+    "date": "2027-01-23",
+    "separate": true,
+    "offers": [
+      {
+        "mode": "bus",
+        "out": { "time": "09:05–12:50", "line": "Lux Express", "eur": 12, "url": "https://luxexpress.eu/lv/tickets/search/?departDate=2027-01-23&currency=EUR&fromBusStopId=21902&toBusStopId=18859&adult=1" },
+        "back": { "time": "13:40–17:25", "line": "Lux Express", "eur": 12, "url": "https://luxexpress.eu/lv/tickets/search/?departDate=2027-01-23&currency=EUR&fromBusStopId=18859&toBusStopId=21902&adult=1" }
+      }
+    ]
+  },
+  "training-piranha": {
+    "country": "PL",
+    "city": "Władysławowo",
+    "date": "2027-02-25",
+    "end": "2027-02-28",
+    "checked": "2027-01-01T00:42:00+02:00",
+    "offers": [
+      {
+        "mode": "plane",
+        "from": "RIX",
+        "to": "GDN",
+        "out": { "time": "06:30–14:00", "line": "Ryanair · ARN", "date": "2027-02-25" },
+        "back": { "time": "16:55–23:25", "line": "Ryanair · KRK", "date": "2027-02-28" },
+        "usd": 221,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "selfTransfer": true,
+        "bagEstimate": true,
+        "url": "https://www.kayak.com/flights/RIX-GDN/2027-02-25/2027-02-28?sort=price_a&fs=bfc%3D1",
+        "checked": "2027-01-01T08:53:00+02:00"
+      },
+      {
+        "mode": "plane",
+        "from": "VNO",
+        "to": "GDN",
+        "out": { "time": "11:25–14:50", "line": "SAS Standard · CPH" },
+        "back": { "time": "19:30–01:30", "line": "SAS Standard · CPH", "nextDay": true },
+        "usd": 272,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "bagKg": 23,
+        "smallBag": true,
+        "bagEur": 0,
+        "bagUrl": "https://www.flysas.com/en/travel-info/ticket-types/regular",
+        "url": "https://www.kayak.com/flights/VNO-GDN/2027-02-25/2027-02-28?sort=price_a&fs=bfc%3D1"
+      },
+      {
+        "mode": "plane",
+        "from": "VNO",
+        "to": "GDN",
+        "out": { "time": "06:15–11:15", "line": "LOT Economy Standard · WAW" },
+        "back": { "time": "18:20–22:30", "line": "LOT Economy Standard · WAW" },
+        "usd": 275,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "bagKg": 23,
+        "smallBag": true,
+        "bagEur": 0,
+        "bagUrl": "https://www.lot.com/pl/en/journey/baggage/short-haul-baggage",
+        "url": "https://www.kayak.com/flights/VNO-GDN/2027-02-25/2027-02-28?sort=price_a&fs=bfc%3D1"
+      },
+      {
+        "mode": "plane",
+        "from": "KUN",
+        "to": "GDN",
+        "out": { "time": "08:35–14:25", "line": "Ryanair · BGY" },
+        "back": { "time": "19:35–10:40", "line": "Wizz Air + Ryanair · LTN", "nextDay": true },
+        "usd": 404,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "selfTransfer": true,
+        "bagEstimate": true,
+        "url": "https://www.kayak.com/flights/KUN-GDN/2027-02-25/2027-02-28?sort=price_a&fs=bfc%3D1"
+      },
+      {
+        "mode": "plane",
+        "from": "RIX",
+        "to": "GDN",
+        "out": { "time": "06:05–11:15", "line": "LOT Economy Standard · WAW", "date": "2027-02-25" },
+        "back": { "time": "18:20–01:30", "line": "LOT Economy Standard · WAW", "date": "2027-02-28", "nextDay": true },
+        "usd": 269,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "bagKg": 23,
+        "smallBag": true,
+        "bagEur": 0,
+        "bagUrl": "https://www.lot.com/pl/en/journey/baggage/short-haul-baggage",
+        "url": "https://www.kayak.com/flights/RIX-GDN/2027-02-25/2027-02-28?sort=price_a&fs=bfc%3D1",
+        "checked": "2027-01-01T08:53:00+02:00"
+      },
+      {
+        "mode": "plane",
+        "from": "RIX",
+        "to": "GDN",
+        "out": { "time": "08:15–19:40", "line": "Ryanair · STN", "date": "2027-02-24" },
+        "back": { "time": "16:55–23:25", "line": "Ryanair · KRK", "date": "2027-02-28" },
+        "usd": 245,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "selfTransfer": true,
+        "bagEstimate": true,
+        "url": "https://www.kayak.com/flights/RIX-GDN/2027-02-24/2027-02-28?sort=price_a&fs=bfc%3D1",
+        "checked": "2027-01-01T08:52:00+02:00"
+      },
+      {
+        "mode": "plane",
+        "from": "RIX",
+        "to": "GDN",
+        "out": { "time": "06:30–09:45", "line": "SAS Standard · CPH", "date": "2027-02-25" },
+        "back": { "time": "06:00–10:35", "line": "SAS Standard · CPH", "date": "2027-03-01" },
+        "usd": 271,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "bagKg": 23,
+        "smallBag": true,
+        "bagEur": 0,
+        "bagUrl": "https://www.flysas.com/en/travel-info/ticket-types/regular",
+        "url": "https://www.kayak.com/flights/RIX-GDN/2027-02-25/2027-03-01?sort=price_a&fs=bfc%3D1",
+        "checked": "2027-01-01T08:53:00+02:00"
+      },
+      {
+        "mode": "plane",
+        "from": "RIX",
+        "to": "GDN",
+        "out": { "time": "11:10–14:50", "line": "SAS Standard · CPH", "date": "2027-02-24" },
+        "back": { "time": "06:00–10:35", "line": "SAS Standard · CPH", "date": "2027-03-01" },
+        "usd": 281,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "bagKg": 23,
+        "smallBag": true,
+        "bagEur": 0,
+        "bagUrl": "https://www.flysas.com/en/travel-info/ticket-types/regular",
+        "url": "https://www.kayak.com/flights/RIX-GDN/2027-02-24/2027-03-01?sort=price_a&fs=bfc%3D1",
+        "checked": "2027-01-01T08:51:00+02:00"
+      },
+      {
+        "mode": "plane",
+        "from": "VNO",
+        "to": "GDN",
+        "out": { "time": "19:10–20:50", "line": "LOT Economy Standard · WAW", "date": "2027-02-24" },
+        "back": { "time": "18:20–22:30", "line": "LOT Economy Standard · WAW", "date": "2027-02-28" },
+        "usd": 275,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "bagKg": 23,
+        "smallBag": true,
+        "bagEur": 0,
+        "bagUrl": "https://www.lot.com/pl/en/journey/baggage/short-haul-baggage",
+        "url": "https://www.kayak.com/flights/VNO-GDN/2027-02-24/2027-02-28?sort=price_a&fs=bfc%3D1",
+        "checked": "2027-01-01T08:52:00+02:00"
+      },
+      {
+        "mode": "plane",
+        "from": "VNO",
+        "to": "GDN",
+        "out": { "time": "06:15–11:15", "line": "LOT Economy Standard · WAW", "date": "2027-02-25" },
+        "back": { "time": "18:20–22:30", "line": "LOT Economy Standard · WAW", "date": "2027-03-01" },
+        "usd": 251,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "bagKg": 23,
+        "smallBag": true,
+        "bagEur": 0,
+        "bagUrl": "https://www.lot.com/pl/en/journey/baggage/short-haul-baggage",
+        "url": "https://www.kayak.com/flights/VNO-GDN/2027-02-25/2027-03-01?sort=price_a&fs=bfc%3D1",
+        "checked": "2027-01-01T08:53:00+02:00"
+      },
+      {
+        "mode": "plane",
+        "from": "VNO",
+        "to": "GDN",
+        "out": { "time": "19:10–20:50", "line": "LOT Economy Standard · WAW", "date": "2027-02-24" },
+        "back": { "time": "18:20–22:30", "line": "LOT Economy Standard · WAW", "date": "2027-03-01" },
+        "usd": 251,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "bagKg": 23,
+        "smallBag": true,
+        "bagEur": 0,
+        "bagUrl": "https://www.lot.com/pl/en/journey/baggage/short-haul-baggage",
+        "url": "https://www.kayak.com/flights/VNO-GDN/2027-02-24/2027-03-01?sort=price_a&fs=bfc%3D1",
+        "checked": "2027-01-01T08:51:00+02:00"
+      },
+      {
+        "mode": "plane",
+        "from": "KUN",
+        "to": "GDN",
+        "out": { "time": "08:00–19:40", "line": "Ryanair · STN", "date": "2027-02-24" },
+        "back": { "time": "15:30–22:50", "line": "SAS + Ryanair · CPH", "date": "2027-02-28" },
+        "usd": 446,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "selfTransfer": true,
+        "bagEstimate": true,
+        "url": "https://www.kayak.com/flights/KUN-GDN/2027-02-24/2027-02-28?sort=price_a&fs=bfc%3D1",
+        "checked": "2027-01-01T08:52:00+02:00"
+      },
+      {
+        "mode": "plane",
+        "from": "KUN",
+        "to": "GDN",
+        "out": { "time": "08:35–14:25", "line": "Ryanair · BGY", "date": "2027-02-25" },
+        "back": { "time": "11:35–17:45", "line": "Wizz Air + Ryanair · CPH", "date": "2027-03-01" },
+        "usd": 386,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "selfTransfer": true,
+        "bagEstimate": true,
+        "url": "https://www.kayak.com/flights/KUN-GDN/2027-02-25/2027-03-01?sort=price_a&fs=bfc%3D1",
+        "checked": "2027-01-01T08:53:00+02:00"
+      },
+      {
+        "mode": "plane",
+        "from": "KUN",
+        "to": "GDN",
+        "out": { "time": "08:00–19:40", "line": "Ryanair · STN", "date": "2027-02-24" },
+        "back": { "time": "11:35–17:45", "line": "Wizz Air + Ryanair · CPH", "date": "2027-03-01" },
+        "usd": 263,
+        "usdRate": 1.0585,
+        "rateUrl": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261231.pdf",
+        "selfTransfer": true,
+        "bagEstimate": true,
+        "url": "https://www.kayak.com/flights/KUN-GDN/2027-02-24/2027-03-01?sort=price_a&fs=bfc%3D1",
+        "checked": "2027-01-01T08:51:00+02:00"
+      }
+    ]
+  }
+}
