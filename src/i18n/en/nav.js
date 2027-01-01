@@ -1,5 +1,8 @@
 // Menu and common words.
 export default {
+  'Мероприятия': 'Events',
+  'Календарь': 'Calendar',
+  'Обзор': 'Overview',
   'Главная': 'Home',
   'Статьи': 'Articles',
   'Кабинет': 'Profile',

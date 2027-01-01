@@ -1,10 +1,10 @@
 import { airports, flightEstimate } from './flightEstimate.js'
-import { ticketOptions } from './ticketOptions.js'
+import { flightWindows, ticketOptions } from './ticketOptions.js'
 
 // Planning rates, not payment quotes. ECB reference rates, 30 December 2026.
 export const eurRates = { PLN: 4.4395, BRL: 6.0104, '€': 1 }
 export const defaults = {
-  people: 4, fuel: 1.65, consumption: 8, food: 20, room: 35, ferry: 90, extra: 0,
+  people: 4, perRoom: 1, flatCapacity: 5, fuel: 1.65, consumption: 8, food: 20, room: 35, ferry: 90, extra: 0,
   airfare: 200, parking: 6,
 }
 
@@ -29,6 +29,20 @@ export function feeEUR(row, option) {
 }
 
 const cents = v => Math.round(v * 100) / 100
+const whole = value => Number.isSafeInteger(Math.floor(value)) && value >= 1 ? Math.floor(value) : 1
+
+// Older links only specify occupants of one car. Preserve that group size if left blank.
+export function groupPlan(input) {
+  const seats = whole(input.people ?? defaults.people)
+  const count = whole(input.groupSize ?? seats)
+  const flat = input.lodging === 'flat'
+  const capacity = whole(flat ? input.flatCapacity ?? defaults.flatCapacity : input.perRoom ?? defaults.perRoom)
+  const rooms = Math.ceil(count / capacity)
+  const cars = Math.ceil(count / seats)
+  const rate = flat ? input.flatRate : input.room ?? defaults.room
+  const nightly = rate == null ? null : rooms * rate
+  return { count, rooms, cars, flat, nightly, shared: input.groupSize != null || capacity > 1 || flat }
+}
 
 // Keep the budget's selected airport independent of the comparison. A manual fare
 // or access ticket belongs to that airport only, even when comparing the same dates.
@@ -38,15 +52,21 @@ function compareAirports(row, selected, days, input, settings) {
     const saved = active ? settings : input.byAirport?.[airport] ?? {}
     const route = active ? selected : flightEstimate(row, { ...input, airport, toAirport: saved.toAirport,
       airfare: saved.airfare ?? defaults.airfare, parking: saved.parking ?? defaults.parking }, days)
-    const offers = ticketOptions(row, route, days, input.quotes, input.now)
+    const windows = flightWindows(row, route, days, input, input.now)
+    const offers = ticketOptions(row, route, days, input.quotes, input.now, windows)
     const flights = offers.filter(q => q.mode === 'plane')
-    const quote = flights.find(q => q.bagReady) ?? flights.find(q => q.bagEstimate) ?? flights[0]
+    const preferred = list => list.find(q => q.bagReady) ?? list.find(q => q.bagEstimate) ?? list[0]
+    const quote = preferred(flights.filter(q => !q.unknownStay))
+    const dates = windows.map(w => {
+      const matches = flights.filter(q => q.depart === w.depart && q.returnOn === w.returnOn)
+      return { ...w, best: preferred(matches) }
+    })
     const manual = saved.airfare != null
     const flight = quote && !manual ? { ...route, airfare: quote.fare, total: quote.cost, parking: quote.parking,
-      parkingDays: days + (quote.back.nextDay ? 1 : 0) } : route
+      parkingDays: quote.parkingDays, dates: quote } : route
     const ready = manual || !!quote?.bagReady
-    const price = quote || manual ? cents(flight.total) : null
-    return { active, flight, offers, quote, manual, ready, price }
+    const price = manual ? cents(route.total) : quote?.adjusted ?? null
+    return { active, flight, dates, offers, quote, manual, ready, price }
   })
   departures.sort((a, b) => Number(b.ready) - Number(a.ready) || (a.price ?? Infinity) - (b.price ?? Infinity))
   const [first, second] = departures
@@ -56,6 +76,9 @@ function compareAirports(row, selected, days, input, settings) {
 
 export function estimate(row, settings = {}, option) {
   const input = { ...defaults, ...settings }
+  const group = groupPlan(input)
+  input.room = group.nightly == null ? null : group.nightly / group.count
+  input.carShare = group.cars / group.count
   const home = row.km === 0
   const days = option?.days ?? (row.end ? 1 + (Date.parse(row.end) - Date.parse(row.date)) / 86400000 : 1)
   const nights = home ? 0 : days - 1
@@ -64,10 +87,11 @@ export function estimate(row, settings = {}, option) {
   const meals = ['full', 'meals', 'planned'].includes(board)
   const mealDays = home || meals ? 0 : days
   const food = mealDays * input.food * (board === 'half' ? 1 / 3 : 1)
-  const room = stay ? 0 : nights * input.room
+  const unknownStay = !stay && nights > 0 && group.nightly == null
+  const room = stay ? 0 : nights * (input.room ?? 0)
   const roundKm = row.km == null ? null : (row.km - (row.ferryKm || 0)) * 2
   const car = roundKm == null ? null :
-    roundKm * input.consumption / 100 * input.fuel / Math.max(1, Math.floor(input.people))
+    roundKm * input.consumption / 100 * input.fuel * input.carShare
   const selected = flightEstimate(row, input, days)
   const departures = selected ? compareAirports(row, selected, days, input, settings) : []
   const active = departures.find(d => d.active)
@@ -84,9 +108,16 @@ export function estimate(row, settings = {}, option) {
   const road = mode === 'car' ? car : 0
   const tickets = mode === 'car' ? ferry : fares[mode]
   const fee = feeEUR(row, option)
-  const total = (fee ?? 0) + (fares[mode] ?? 0) + food + room + input.extra
+  const extension = mode === 'plane' ? flight.dates?.extraStay ?? 0 : 0
+  // Multiply unrounded allocations, so three shares of a €100 room still total €100.
+  const travel = mode === 'plane' ? flight.airfare + flight.access + flight.transfer + flight.parking : fares[mode] ?? 0
+  const groupRoom = (group.nightly ?? 0) * ((stay ? 0 : nights) + (mode === 'plane' ? flight.dates?.extraDays ?? 0 : 0))
+  const groupTotal = cents(groupRoom + group.count * ((fee ?? 0) + travel + food + input.extra +
+    (mode === 'plane' ? flight.dates?.extraFood ?? 0 : 0)))
+  const total = cents(groupTotal / group.count)
   return { days, nights, board, fee, road, tickets, mode, fares, flight, offers, departures, roundKm, food, room, stay, meals,
-    extra: input.extra, total, complete: fee != null && fares[mode] != null }
+    extra: input.extra, extension, total, group, groupRoom, groupTotal, unknownStay,
+    complete: !unknownStay && fee != null && fares[mode] != null }
 }
 
 const within = (value, limit) => limit === '' || limit == null || (value != null && value <= Number(limit))

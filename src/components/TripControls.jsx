@@ -1,12 +1,16 @@
 import { t } from '../lib/i18n.jsx'
 import { airports } from '../lib/flightEstimate.js'
-import { defaults } from '../lib/tripBudget.js'
+import { defaults, groupPlan } from '../lib/tripBudget.js'
 import quotes from '../data/ticketOffers2027.json'
 
-const limits = { maxKm: t('До, км в одну сторону'), maxFee: t('Взнос до, €'), maxTotal: t('Вся поездка до, €') }
+const limits = { maxKm: t('До, км в одну сторону'), maxFee: t('Взнос до, €'), maxTotal: t('Поездка до, €/чел.') }
+const counts = ['people', 'groupSize', 'perRoom', 'flatCapacity']
+const groupFields = { groupSize: t('Всего человек'), people: t('Мест в машине') }
+const roomFields = { perRoom: t('Человек в номере'), room: t('Номер целиком, €/ночь') }
+const flatFields = { flatCapacity: t('Человек в квартире'), flatRate: t('Квартира целиком, €/ночь') }
 const rates = {
-  people: t('Человек в машине'), consumption: t('Расход, л/100 км'), fuel: t('Топливо, €/л'),
-  food: t('Еда, €/день'), room: t('Жильё, €/ночь'), extra: t('Прочие расходы, €'),
+  consumption: t('Расход, л/100 км'), fuel: t('Топливо, €/л'),
+  food: t('Еда, €/день'), extra: t('Прочие расходы, €'),
   ferry: t('Паром, €'),
 }
 const order = { date: t('Раньше'), latest: t('Позже'),
@@ -54,6 +58,7 @@ export function readOptions(params, year) {
     options.settings[key] = value === '' ? fallback : Number(value)
   }
   options.settings.people = Math.max(1, Math.floor(options.settings.people))
+  options.settings.lodging = params.get('lodging') === 'flat' ? 'flat' : 'room'
   const mode = params.get('transport')
   options.settings.transport = Object.hasOwn(transport, mode) ? mode : 'auto'
   const airport = params.get('airport')
@@ -67,7 +72,7 @@ export function readOptions(params, year) {
     }
     options.settings.byAirport[code] = saved
   }
-  for (const key of [...Object.keys(ticketFields), 'toAirport', 'fromAirport']) {
+  for (const key of [...Object.keys(ticketFields), 'toAirport', 'fromAirport', 'groupSize', 'flatRate']) {
     const fare = numeric(params, key)
     if (fare !== '') options.settings[key] = Number(fare)
   }
@@ -76,13 +81,16 @@ export function readOptions(params, year) {
 
 export function TripControls({ options, change, year, params }) {
   const { settings } = options
+  const group = groupPlan(settings)
+  const hint = { ...defaults, groupSize: settings.people, flatRate: '—' }
   const active = Object.keys(resetLimits).some(k => options[k])
   const fields = (entries, setting = false) => Object.entries(entries).map(([key, label]) =>
     <label key={key}>{label}
-      <input type="number" inputMode={key === 'people' ? 'numeric' : 'decimal'} name={key}
-        min={key === 'people' ? 1 : 0} step={key === 'people' ? 1 : 'any'}
-        value={numeric(params, key)} placeholder={setting ? String(defaults[key] ?? t('По маршруту')) : '—'}
-        onChange={e => change({ [key]: e.target.value })} />
+      <input type="number" inputMode={counts.includes(key) ? 'numeric' : 'decimal'} name={key}
+        min={counts.includes(key) ? 1 : 0} step={counts.includes(key) ? 1 : 'any'}
+        value={numeric(params, key)} placeholder={setting ? String(hint[key] ?? t('По маршруту')) : '—'}
+        onChange={e => change({ [key]: counts.includes(key) && e.target.value !== '' ?
+          String(Math.max(1, Math.floor(Number(e.target.value)))) : e.target.value })} />
     </label>)
   return <div className="bs-planning">
     <details>
@@ -103,11 +111,31 @@ export function TripControls({ options, change, year, params }) {
       {active && <button type="button" onClick={() => change(resetLimits)}>{t('Снять ограничения')}</button>}
     </details>
     <details>
-      <summary>{t('Расчёт на человека')} · {transport[options.settings.transport]}</summary>
+      <summary>{t('Расчёт поездки')} · {group.count} {t('чел.')} · {transport[options.settings.transport]}</summary>
       <div className="bs-modes" role="group" aria-label={t('Транспорт')}>
         {Object.entries(transport).map(([id, label]) => <button key={id} type="button" data-transport={id}
           aria-pressed={options.settings.transport === id} onClick={() => change({ transport: id })}>{label}</button>)}
       </div>
+      <fieldset className="bs-air bs-group">
+        <legend>{t('Группа и жильё')}</legend>
+        <div className="bs-fields">
+          {fields(groupFields, true)}
+          <label>{t('Проживание')}
+            <select name="lodging" value={settings.lodging} onChange={e => change({ lodging: e.target.value })}>
+              <option value="room">{t('Номер')}</option>
+              <option value="flat">{t('Квартира целиком')}</option>
+            </select>
+          </label>
+          {fields(group.flat ? flatFields : roomFields, true)}
+        </div>
+        <p>{group.flat ? t('Квартир') : t('Номеров')} · {group.rooms}
+          {['car', 'auto', 'plane'].includes(settings.transport) && !(settings.transport === 'plane' && settings.toAirport != null) &&
+            ' · ' + t('Машин') + ' · ' + group.cars}</p>
+        <p className="bs-group-price">{group.nightly == null ? t('Уточните цену жилья') :
+          t('За ночь') + ' · ' + money(group.nightly) + ' · ' + money(group.nightly / group.count) + ' ' + t('на человека')}</p>
+        {group.flat && <p>{t('Укажите согласованное с хозяином число гостей, включая тех, кто спит в спальниках.')}</p>}
+        <p>{t('Включённые ночи не оплачиваются повторно. Взнос, билеты, еда и прочие расходы указаны на человека.')}</p>
+      </fieldset>
       {['auto', 'plane'].includes(settings.transport) && <fieldset className="bs-air">
         <legend>{t('Авиапоездка')}</legend>
         <div className="bs-fields">
@@ -122,7 +150,7 @@ export function TripControls({ options, change, year, params }) {
         <p>{t('Из Даугавпилса')} · {airports[settings.airport].km} {t('км')} · {settings.toAirport == null
           ? t('Машина и парковка на всех') : t('Своя цена до аэропорта, без парковки')}</p>
         <p>{t('Укажите авиабилет сразу в обе стороны с багажом. Для наземных участков введите цену на человека в одну сторону. Обратный путь учтём автоматически.')}</p>
-        <p>{t('По умолчанию до вылета считаем топливо и парковку за дни события. После прилёта — 0,20 €/км до города сборов, минимум 5 € за каждую сторону. Если трансфер включён, укажите 0.')}</p>
+        <p>{t('Парковку считаем до прилёта обратно. До города сборов закладываем 0,20 €/км, минимум 5 € в одну сторону. Если трансфер включён, укажите 0.')}</p>
         <p>{t('Цены билета с багажом, парковки и дороги до аэропорта сохраняются отдельно для каждого аэропорта и применяются ко всей подборке.')}</p>
       </fieldset>}
       <p>{t('Сначала учитываем вашу цену, затем тариф на даты поездки. Если цены нет, используем оценку.')}</p>
@@ -130,18 +158,22 @@ export function TripControls({ options, change, year, params }) {
       <p>{t('Цена билета на поезд или автобус применяется ко всем поездкам в подборке и удваивается. Оставьте поле пустым для оценки по маршруту. Для поезда в Ригу, Вильнюс, Таллин и Валмиеру взяты примеры тарифов. Иначе считаем по расстоянию, поезд 0,09 €/км, автобус 0,06 €/км. Проверьте рейсы, пересадки и переправы.')}</p>
       <p><a href="https://www.1188.lv/satiksme/saraksti/daugavpils/riga/200007/200001" target="_blank" rel="noreferrer">1188 · Daugavpils–Rīga ↗</a> · <a href="https://www.vivi.lv/" target="_blank" rel="noreferrer">Vivi ↗</a></p>
       <p>{t('Автовыбор предлагает самолёт свыше 1 500 км. Вручную его можно выбрать и для других городов с указанным аэропортом. Для остальных остаётся машина. Топливо делим на всех в машине, для Лахти добавляем паром.')}</p>
-      <p>{t('Оценка за дни мероприятия. Если питание и жильё не подтверждены, закладываем их в бюджет. Дополнительные ночи, платные дороги, страховку и прочую парковку добавьте в прочие расходы. Цены билетов и жилья ориентировочные.')}</p>
+      <p>{t('При переносе вылета накануне или возврата на день позже учитываем ночлег, питание и парковку. Цены ориентировочные.')}</p>
       <p>{t('При нескольких тарифах расчёт за полную программу, если лимиты не требуют более короткого варианта. Цены от минимального тарифа. Допуск участников 16–17 лет уточните у организатора.')}</p>
       <p><a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noreferrer">ECB 30.12.2026</a> · 1 € ≈ 4.44 PLN / 6.01 BRL · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OSRM © OpenStreetMap</a></p>
-      <button type="button" onClick={() => change(Object.fromEntries(['transport', 'airport', ...savedFields, ...Object.keys(airFields), ...Object.keys(ticketFields), ...Object.keys(rates)].map(k => [k, ''])))}>{t('Вернуть исходные значения')}</button>
+      <button type="button" onClick={() => change(Object.fromEntries(['transport', 'airport', 'lodging', 'room', 'flatRate',
+        ...counts, ...savedFields, ...Object.keys(airFields), ...Object.keys(ticketFields), ...Object.keys(rates)].map(k => [k, ''])))}>{t('Вернуть исходные значения')}</button>
     </details>
   </div>
 }
 
 const euros = value => Math.round(value) + ' €'
+const money = value => value.toFixed(2).replace('.', ',') + ' €'
 export function TripTotal({ trip }) {
   if (trip.fares[trip.mode] == null) return null
   return <span className="bs-estimate">{t('Поездка')} ≈ {euros(trip.total)}
+    {trip.group.shared && ' ' + t('на человека') + ' · ' + t('На группу') + ' ≈ ' + euros(trip.groupTotal)}
+    {trip.unknownStay && ' · ' + t('Уточните цену жилья')}
     {(['train', 'bus'].includes(trip.mode) || (trip.mode === 'car' && trip.offers.length > 0)) && ' · ' + transport[trip.mode]}
     {trip.mode === 'plane' && ' · ' + trip.flight.departure + ' ↔ ' + trip.flight.arrival}
     {trip.mode === 'plane' && !trip.departures.find(d => d.active)?.ready && ' · ' + t('Багаж уточнить')}
@@ -152,10 +184,11 @@ export function TripDetails({ row }) {
   const p = row.trip
   const f = p.flight
   const included = t('Включено')
-  const fare = value => value == null ? t('Уточнить') : value.toFixed(2).replace('.', ',') + ' €'
+  const fare = value => value == null ? t('Уточнить') : money(value)
+  const group = p.group
   const line = (name, value) => <div><span>{name}</span><b>{value}</b></div>
   return <div className="bs-costs">
-    <b>{t('Расчёт на человека')} · {p.days} {t('дн.')}</b>
+    <b>{t('Расчёт на человека')} · {p.days + (p.mode === 'plane' ? f.dates?.extraDays ?? 0 : 0)} {t('дн.')}</b>
     {line(t('Взнос'), p.fee == null ? t('Уточнить') : euros(p.fee))}
     {p.mode === 'plane' ? <>
       <small>{t('Туда и обратно')} · {airports[f.departure].name} ↔ {f.name}</small>
@@ -164,19 +197,36 @@ export function TripDetails({ row }) {
       {line(t('Самолёт') + ' · ' + f.departure + ' ↔ ' + f.arrival, fare(f.airfare))}
       {!p.departures.find(d => d.active)?.ready && <small className="bs-alert">{t('Багаж уточнить')}</small>}
       {line(f.arrival + ' ↔ ' + row.city + ' · 2 × ' + f.km + ' ' + t('км'), fare(f.transfer))}
+      {f.dates?.extraDays > 0 && <>
+        <small>{f.dates.depart} ↔ {f.dates.returnOn}</small>
+        {line(t('Доп. ночей') + ' · ' + f.dates.extraDays, fare(f.dates.extraRoom))}
+        {line(t('Еда за дополнительные дни'), fare(f.dates.extraFood))}
+      </>}
     </> : p.mode === 'car' ? line(t('Топливо') + ' ↔' + (p.roundKm == null ? '' : ' ' + p.roundKm + ' ' + t('км')), fare(p.road)) :
       line(transport[p.mode] + ' ↔', fare(p.tickets))}
     {p.mode === 'car' && row.ferryKm && line(t('Паром') + ' ↔', fare(p.tickets))}
     {line(p.board === 'half' ? t('Еда при полупансионе') : t('Еда'), p.meals ? included : euros(p.food))}
-    {p.nights > 0 && line(t('Ночей') + ' · ' + p.nights, p.stay ? included : euros(p.room))}
+    {p.nights > 0 && line(t('Ночей') + ' · ' + p.nights, p.stay ? included : fare(p.unknownStay ? null : p.room))}
     {p.extra > 0 && line(t('Прочие расходы'), euros(p.extra))}
-    {line(p.complete ? t('Всего') : t('Учтённые расходы'), '≈ ' + euros(p.total))}
+    {line(p.complete ? t('Всего') : t('Учтённые расходы'), '≈ ' + fare(p.total))}
+    <aside className="bs-group-total">
+      <b>{t('На группу')} · {group.count} {t('чел.')}</b>
+      {p.roundKm !== 0 && (p.mode === 'car' || (p.mode === 'plane' && f.drives)) &&
+        line(t('Машин') + ' · ' + group.cars, fare(group.count * (p.mode === 'car' ? p.road : f.access + f.parking)))}
+      {(p.groupRoom > 0 || p.unknownStay) && line((group.flat ? t('Квартир') : t('Номеров')) + ' · ' + group.rooms,
+        fare(p.unknownStay ? null : p.groupRoom))}
+      {line(p.complete ? t('Всего') : t('Учтённые расходы'), '≈ ' + fare(p.groupTotal))}
+      {p.fee == null && <small>{t('Взнос')} · {t('Уточнить')}</small>}
+      {p.unknownStay && <small className="bs-alert">{t('Уточните цену жилья')}</small>}
+      {group.count > 1 && p.mode !== 'car' && <small>{t('Билет рассчитан по цене на одного. Проверьте наличие мест на всю группу.')}</small>}
+    </aside>
     {row.km > 0 && <>
       <small>{t('Дорога туда и обратно · ориентир')}</small>
       {['car', 'train', 'bus'].map(id => <div key={id}>
         <span>{transport[id]}{id === p.mode && ' ✓'}</span><b>≈ {fare(p.fares[id])}</b>
       </div>)}
-      {f && line(t('Самолёт с трансферами') + (p.mode === 'plane' ? ' ✓' : ''), '≈ ' + fare(f.total))}
+      {f && line((f.dates?.extraDays ? t('Перелёт с дорогой и доп. днями') : t('Самолёт с трансферами')) +
+        (p.mode === 'plane' ? ' ✓' : ''), '≈ ' + fare(f.total + (f.dates?.extraStay ?? 0)))}
       <small>{t('Наличие рейсов и пересадки нужно проверить.')}</small>
     </>}
     {p.board === 'planned' && <small>{t('По программе с проживанием и питанием. Уточните, входят ли они во взнос.')}</small>}

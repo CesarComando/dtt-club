@@ -19,7 +19,6 @@ const ICONS = {
   home: 'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
   schedule: 'M8 2v4M16 2v4M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
   profile: 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
-  diary: 'M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3zM18 20a2 2 0 0 0 2-2V7M8 8h6M8 12h6',
   gallery: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3 16l5-5 4 4 3-3 6 6M15.5 9.5h.01',
   articles: 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7M9 8h3',
   yoga: 'M12 20c-5 0-9-2.5-9-7 3 0 5 .8 6.5 2.3C8.5 11 9.8 7 12 4c2.2 3 3.5 7 2.5 11.3C16 13.8 18 13 21 13c0 4.5-4 7-9 7z',
@@ -34,6 +33,7 @@ const LINKS = [
   { to: '/', label: t('Главная'), icon: 'home', end: true },
   { to: '/articles', label: t('Статьи'), icon: 'articles' },
   { to: '/dashboard', label: t('Кабинет'), icon: 'profile' },
+  { to: '/events?view=calendar', label: t('Мероприятия'), icon: 'schedule' },
   { to: '/login', label: t('Вход'), icon: 'login' },
 ]
 
@@ -70,7 +70,7 @@ export default function Navbar() {
   const yogaTrainer = profile?.role === 'yoga'
   const links = yogaTrainer ? [...YOGA_LINKS] : user ? LINKS.filter((l) => l.to !== '/login') : [...LINKS]
   if (user && !yogaTrainer)
-    links.splice(3, 0, { to: '/diary', label: t('Дневник'), short: lang === 'lv' ? 'Dienasgr.' : null, icon: 'diary' }, { to: '/gallery', label: t('Галерея'), icon: 'gallery' })
+    links.push({ to: '/gallery', label: t('Галерея'), icon: 'gallery' })
   // Ссылку на CRM видит только тренер; спортсменам панель по-прежнему не видна.
   const staff = ['admin', 'coach'].includes(profile?.role)
   if (staff) links.push({ to: '/admin', label: t('Тренер'), icon: 'coach' })
@@ -80,6 +80,10 @@ export default function Navbar() {
   const [scanning, setScanning] = useState(false)
   const closeScanner = useCallback(() => setScanning(false), [])
   const scanAt = canScan ? Math.min(2, links.length) : -1
+  const tabColumns = links.flatMap((l, i) => [
+    ...(i === scanAt ? ['1fr'] : []),
+    l.icon === 'schedule' && lang === 'ru' ? 'minmax(4.5rem, 1.28fr)' : 'minmax(0, 1fr)',
+  ]).join(' ')
   // 6+ пунктов в нижнем меню — подписи мельче, чтобы не налезали.
   // «Выйти» на телефоне — в кабинете (в нижнем меню не помещается); на компьютере — в шапке.
   const tabText = links.length + (canScan ? 1 : 0) > 5 ? 'text-[10px] tracking-normal' : 'text-[11px] tracking-wider'
@@ -95,11 +99,12 @@ export default function Navbar() {
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
           <Link to="/" className="flex items-center gap-2">
             <span className="h-6 w-1.5 bg-accent" />
-            <span className="font-display text-lg uppercase tracking-widest">
+            <span className="hidden font-display text-lg uppercase tracking-widest lg:inline">
               Daugavpils <span className="text-accent">Top Team</span>
             </span>
+            <span className="font-display text-lg lg:hidden">DTT</span>
           </Link>
-          <nav className="flex items-center gap-6">
+          <nav className="flex items-center gap-2 lg:gap-5">
             <LangSwitch />
             {user && !yogaTrainer && <ChatLink unread={unread} />}
             {links.map((l) => (
@@ -140,7 +145,7 @@ export default function Navbar() {
       </header>
 
       {/* Mobile: нижний таб-бар */}
-      <nav className="fixed inset-x-0 bottom-0 z-50 grid auto-cols-fr grid-flow-col border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav style={{ gridTemplateColumns: tabColumns }} className="fixed inset-x-0 bottom-0 z-50 grid border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] md:hidden">
         {links.flatMap((l, i) => [
           i === scanAt && (
             <button
@@ -172,7 +177,7 @@ export default function Navbar() {
               <>
                 {isActive && <span className="absolute inset-x-6 top-0 h-0.5 bg-accent" />}
                 <Icon d={ICONS[l.icon]} />
-                <span className="max-w-full truncate px-0.5">{l.short ?? l.label}</span>
+                <span className={`max-w-full truncate px-0.5 ${l.icon === 'schedule' && lang === 'ru' ? 'font-display tracking-tight' : ''}`}>{l.label}</span>
               </>
             )}
           </NavLink>,

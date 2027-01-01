@@ -44,11 +44,11 @@ export function flightEstimate(row, input, days) {
   if (!/^[A-Z]{3}$/.test(arrival) || !name || !Number.isFinite(km) || km < 0) return null
   const departure = Object.hasOwn(airports, input.airport) ? input.airport : 'RIX'
   const originKm = airports[departure].km
-  const people = Math.max(1, Math.floor(input.people))
+  const carShare = input.carShare ?? 1 / Math.max(1, Math.floor(input.people))
   // A quoted fare to the terminal replaces both fuel and airport parking.
   const drives = input.toAirport == null
-  const access = drives ? 2 * originKm * input.consumption / 100 * input.fuel / people : 2 * input.toAirport
-  const parking = drives ? days * input.parking / people : 0
+  const access = drives ? 2 * originKm * input.consumption / 100 * input.fuel * carShare : 2 * input.toAirport
+  const parking = drives ? days * input.parking * carShare : 0
   const transfer = 2 * (input.fromAirport ?? Math.max(5, km * 0.20))
   const airfare = input.airfare
   const total = access + parking + airfare + transfer

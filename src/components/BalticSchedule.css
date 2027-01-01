@@ -58,6 +58,13 @@
 .bs-departure button[aria-pressed=true] { color: #83e3bb; border-color: #52957b; }
 .bs-departure a { padding-block: .42rem; }
 .bs-airports > small:last-child { padding-top: .4rem; }
+.bs-flight-dates { margin-top: .3rem; }
+.bs-flight-dates > summary { color: #ffada6; padding: .6rem 0; font-weight: 600; }
+.bs-flight-dates > summary::after { content: ' +'; }
+.bs-flight-dates[open] > summary::after { content: ' −'; }
+.bs-date-row { border-top: 1px solid #444; padding: .65rem 0; }
+.bs-date-row .bs-offer-head { align-items: center; }
+.bs-date-row .bs-leg { font-size: .82rem; gap: .1rem .5rem; }
 .bs-leg { line-height: 1.55; margin-top: .4rem; }
 .bs-leg span { display: block; }
 .bs-leg-ground a { flex-basis: 100%; padding-block: .1rem; }
@@ -87,6 +94,11 @@
 .bs-costs { background: #202020; padding: .7rem; border-radius: .5rem; margin-top: .65rem; font-size: .84rem; }
 .bs-costs div { display: flex; align-items: baseline; justify-content: space-between; gap: .3rem; padding-top: .25rem; }
 .bs-costs div b { text-align: right; }
+.bs-group .bs-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bs-group .bs-fields label:nth-child(3) { grid-column: 1 / -1; }
+.bs-group .bs-fields label:first-child { grid-column: auto; }
+.bs-group .bs-group-price, .bs-group-total > b { color: #fbd277; font-weight: 600; }
+.bs-group-total { border-block: 1px solid #494949; margin-block: .6rem; padding-block: .7rem; }
 @media screen and (max-width: 740px) {
   .bs-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bs-modes button:last-child { grid-column: span 2; }

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import DashboardTabs from '../components/DashboardTabs.jsx'
 import { getRank, hasRanks, RANKS, DISCIPLINES, TRAININGS_PER_YEAR } from '../lib/ranks.js'
 import { useAuth } from '../lib/AuthContext.jsx'
 import { isSupabaseConfigured } from '../lib/supabaseClient.js'
@@ -354,6 +355,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
+      <DashboardTabs />
       {/* Отмена / перенос тренировки, другой зал (слой 34) */}
       <Notifications />
       {/* Приглашения от друзей (слой 29) */}

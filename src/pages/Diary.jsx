@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import DashboardTabs from '../components/DashboardTabs.jsx'
 import { useAuth } from '../lib/AuthContext.jsx'
 import {
   LEVEL,
@@ -59,13 +60,14 @@ export default function Diary() {
       <div className="mx-auto max-w-sm py-16 text-center">
         <h1 className="text-3xl">{t('Дневник тренировок')}</h1>
         <p className="mt-3 text-neutral-400">{t('Войдите, чтобы вести дневник и отмечать освоенные приёмы.')}</p>
-        <Link to="/login?next=%2Fdiary" className="btn-primary mt-6 inline-block">{t('Войти')}</Link>
+        <Link to="/login?next=%2Fdashboard%2Fdiary" className="btn-primary mt-6 inline-block">{t('Войти')}</Link>
       </div>
     )
   }
 
   return (
     <div className="space-y-5">
+      <DashboardTabs />
       <h1 className="text-3xl">{t('Дневник')}</h1>
       <div className={`grid gap-2 ${headCoach ? 'grid-cols-2' : 'grid-cols-3'}`} role="tablist">
         {[

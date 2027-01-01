@@ -14,8 +14,8 @@ export default function Events() {
   const calendar = params.get('view') === 'calendar'
   return (
     <div className="space-y-5">
-      <nav className="flex flex-wrap gap-2" aria-label={t('События')}>
-        <Link to="/events?view=calendar" aria-current={calendar ? 'page' : undefined} className={calendar ? 'btn-primary' : 'btn-outline'}>{t('Соревнования')}</Link>
+      <nav className="flex flex-wrap gap-2" aria-label={t('Мероприятия')}>
+        <Link to="/events?view=calendar" aria-current={calendar ? 'page' : undefined} className={calendar ? 'btn-primary' : 'btn-outline'}>{t('Календарь')}</Link>
         <Link to="/events" aria-current={!calendar ? 'page' : undefined} className={calendar ? 'btn-outline' : 'btn-primary'}>{t('События клуба')}</Link>
       </nav>
       {calendar ? <BalticSchedule /> : <ClubEvents />}

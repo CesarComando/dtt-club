@@ -40,7 +40,7 @@ const Yoga = lazy(() => import('./pages/Yoga.jsx'))
 const YogaTrainer = lazy(() => import('./pages/YogaTrainer.jsx'))
 
 export default function App() {
-  const { pathname } = useLocation()
+  const { pathname, search, hash } = useLocation()
   // Раздел йоги — белый с аква-тоном (index.css → .yoga), остальное приложение тёмное.
   const yoga = isYogaPath(pathname)
   useLayoutEffect(() => {
@@ -82,7 +82,8 @@ export default function App() {
           <Route path="/articles/:id" element={<Article />} />
           <Route path="/articles/:id/edit" element={<AdminRoute adminOnly><ArticleEdit /></AdminRoute>} />
           <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/diary" element={<Diary />} />
+          <Route path="/dashboard/diary" element={<Diary />} />
+          <Route path="/diary" element={<Navigate to={{ pathname: '/dashboard/diary', search, hash }} replace />} />
           <Route path="/shop" element={<Shop />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/friends" element={<Friends />} />
