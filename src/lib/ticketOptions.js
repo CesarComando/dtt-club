@@ -25,10 +25,16 @@ export function ticketOptions(row, flight, days, quotes, now = Date.now()) {
       if (separate || !flight || flight.departure !== q.from || flight.arrival !== q.to ||
           !leg(q.out) || !leg(q.back) || !link(q.url)) continue
       const converted = positive(q.usd) && positive(q.usdRate) && link(q.rateUrl)
-      const fare = converted ? cents(q.usd / q.usdRate) : q.eur
-      if (!positive(fare) || (q.usd != null && !converted)) continue
+      const base = converted ? cents(q.usd / q.usdRate) : q.eur
+      if (!positive(base) || (q.usd != null && !converted)) continue
+      // The allowance and any extra charge cover every leg, including self-transfers.
+      // A quote with the one-bag search filter alone does not establish a weight.
+      const bagReady = !q.bagEstimate && Number.isFinite(q.bagKg) && q.bagKg >= 20 &&
+        q.smallBag === true && link(q.bagUrl) && Number.isFinite(q.bagEur) && q.bagEur >= 0
+      const fare = cents(base + (bagReady ? q.bagEur : 0))
       const parking = q.back.nextDay ? flight.parking * (days + 1) / days : flight.parking
-      items.push({ ...q, checked, fare, parking, cost: cents(fare + flight.access + parking + flight.transfer) })
+      items.push({ ...q, checked, base, bagReady, fare, parking,
+        cost: cents(fare + flight.access + parking + flight.transfer) })
     } else if (['train', 'bus'].includes(q.mode)) {
       const out = ground(q.out) ? q.out : null
       const back = ground(q.back) ? q.back : null
@@ -64,7 +70,7 @@ export function ticketSearch(row, flight) {
   if (flight) {
     const code = flight.departure + '-' + flight.arrival
     const dates = row.date + '/' + (row.end || row.date)
-    links.push(['plane', code, 'https://www.kayak.com/flights/' + code + '/' + dates + '?sort=price_a'])
+    links.push(['plane', code, 'https://www.kayak.com/flights/' + code + '/' + dates + '?sort=price_a&fs=bfc%3D1'])
   }
   return links
 }

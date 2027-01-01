@@ -51,6 +51,13 @@
 .bs-offer { margin-block: .65rem; padding-top: .6rem; border-top: 1px solid #414141; }
 .bs-offer-head, .bs-leg, .bs-ticket-links { display: flex; flex-wrap: wrap; gap: .16rem .6rem; justify-content: space-between; }
 .bs-offer-head strong { color: #fff; white-space: nowrap; }
+.bs-airports { background: #202020; padding: .7rem; margin-block: .65rem; border-radius: .5rem; }
+.bs-departure { border-top: 1px solid #444; margin-top: .5rem; padding-top: .65rem; }
+.bs-departure .bs-ticket-links { align-items: center; justify-content: space-between; gap: .3rem; }
+.bs-departure button { padding: .42rem .6rem; font-size: .82rem; cursor: pointer; border: 1px solid #666; border-radius: .4rem; }
+.bs-departure button[aria-pressed=true] { color: #83e3bb; border-color: #52957b; }
+.bs-departure a { padding-block: .42rem; }
+.bs-airports > small:last-child { padding-top: .4rem; }
 .bs-leg { line-height: 1.55; margin-top: .4rem; }
 .bs-leg span { display: block; }
 .bs-leg-ground a { flex-basis: 100%; padding-block: .1rem; }

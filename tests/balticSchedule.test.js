@@ -248,10 +248,18 @@ test('weekly fare records match their actual event and use public ticket links',
     for (const offer of q.offers) {
       const airport = offer.mode === 'plane' ? offer.from : 'RIX'
       const p = estimate(row, { quotes, now: Date.parse(q.checked), airport })
-      const item = p.offers.find(t => t.mode === offer.mode)
+      const item = p.offers.find(t => t.mode === offer.mode && (t.mode !== 'plane' ||
+        (t.from === offer.from && t.out.time === offer.out.time && t.back.time === offer.back.time)))
       assert(item && (item.out || item.back), id)
       if (!q.separate) assert(item.fare > 0)
-      for (const url of [offer.out?.url, offer.back?.url, offer.url, offer.rateUrl].filter(Boolean)) {
+      if (offer.mode === 'plane') {
+        if (offer.bagKg != null) assert(item.bagReady, id)
+        if (offer.bagEstimate) assert(!item.bagReady, id)
+        if (new URL(offer.url).hostname === 'www.kayak.com') {
+          assert.equal(new URL(offer.url).pathname, '/flights/' + offer.from + '-' + offer.to + '/' + row.date + '/' + (row.end || row.date))
+        }
+      }
+      for (const url of [offer.out?.url, offer.back?.url, offer.url, offer.rateUrl, offer.bagUrl].filter(Boolean)) {
         const u = new URL(url)
         assert(u.protocol === 'https:' && !u.username && !u.password)
         assert(!/token|session|signature|affiliate/i.test(u.search))
@@ -308,4 +316,52 @@ test('flight uses exact dates and airports, includes both transfers once and res
   assert.equal(vno.offers.length, 0)
   assert.equal(vno.flight.airfare, 200)
   assert.match(ticketSearch(row, vno.flight)[2][2], /VNO-GDN\/2027-01-08\/2027-01-10/)
+})
+
+const compareRow = { ...weekend, arrival: ['GDN', 'Gdańsk', 59] }
+const quotedAir = (from, eur, extra) => ({
+  mode: 'plane', from, to: 'GDN', eur, out: leg(), back: leg(), url: 'https://www.kayak.com/',
+  smallBag: true, bagKg: 20, bagEur: 0, bagUrl: 'https://www.lot.com/', ...extra,
+})
+const compareFlights = (offers, options) => estimate(compareRow, {
+  ...settings, transport: 'plane', quotes: { test: { ...mock, offers } }, ...options,
+})
+test('compares RIX, VNO and KUN with the same bag and both transfers, not just the ticket', () => {
+  const sources = [quotedAir('RIX', 100), quotedAir('VNO', 102, { bagKg: 23 }), quotedAir('KUN', 82, { bagEur: 30 })]
+  const p = compareFlights(sources)
+  assert.deepEqual(p.departures.map(d => d.flight.departure), ['VNO', 'RIX', 'KUN'])
+  assert.deepEqual(p.departures.map(d => d.price), [141.98, 143.28, 153.1])
+  assert.equal(p.departures[0].saving, 1.3)
+  assert.equal(p.tickets, 143.28)
+  const k = compareFlights(sources, { airport: 'KUN' })
+  assert.equal(k.tickets, 153.1)
+  assert.equal(k.flight.airfare, 112)
+  assert.equal(k.departures[2].flight.transfer, 23.6)
+  assert.equal(k.departures[2].flight.parking, 4.5)
+})
+test('no saving for missing, low-weight, unverified or equal fares', () => {
+  for (const extra of [{ smallBag: false }, { bagKg: 10 }, { bagEur: undefined }, { bagEstimate: true },
+    { bagUrl: 'javascript:bad' }]) {
+    const p = compareFlights([quotedAir('RIX', 10, extra), quotedAir('VNO', 102)])
+    assert.equal(p.departures[0].flight.departure, 'VNO')
+    assert.equal(p.departures[1].ready, false)
+    assert.equal(p.departures[2].price, null)
+    assert(p.departures.every(d => !d.saving))
+  }
+  const p = compareFlights([quotedAir('RIX', 100), quotedAir('VNO', 103.3)])
+  assert(p.departures.every(d => !d.saving))
+})
+test('airport overrides are independent and an overnight return only adds parking to that option', () => {
+  const airportFares = [quotedAir('VNO', 160, { back: { ...leg(), nextDay: true } }), quotedAir('KUN', 180)]
+  const p = compareFlights(airportFares, { airfare: 140, toAirport: 10, parking: 60,
+    byAirport: { KUN: { parking: 8, airfare: 150 } } })
+  const at = code => p.departures.find(d => d.flight.departure === code)
+  assert.equal(at('RIX').price, 183.6)
+  assert.equal(at('VNO').flight.parking, 6)
+  assert.equal(at('KUN').flight.parking, 6)
+  assert.equal(at('KUN').price, 192.6)
+  assert.equal(at('RIX').flight.parking, 0)
+  assert.equal(at('RIX').manual, true)
+  assert.equal(at('VNO').manual, false)
+  assert(p.departures.every(d => ticketSearch(compareRow, d.flight)[2][2].includes('fs=bfc%3D1')))
 })

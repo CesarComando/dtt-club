@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router-dom'
 import { lang, locale, t } from '../lib/i18n.jsx'
 import { groups, selectSchedule, balticCountries } from '../lib/balticSchedule.js'
 import data from '../data/baltic2027.json'
-import { TripControls, TripDetails, TripTotal, readOptions, resetLimits } from './TripControls.jsx'
+import { TripControls, TripDetails, TripTotal, readOptions, resetLimits, airportChange } from './TripControls.jsx'
 import { TicketHint, TicketOffers } from './TicketOffers.jsx'
 import './BalticSchedule.css'
 
@@ -71,7 +71,7 @@ function Slots({ mat }) {
   </>
 }
 
-function ScheduleTable({ rows, heading, openMat = false }) {
+function ScheduleTable({ rows, heading, openMat = false, chooseAirport }) {
   const hint = openMat
     ? t('Время местное. Перед поездкой уточните расписание и гостевой взнос у клуба.')
     : t('Километры от Даугавпилса в одну сторону. Прочерк означает, что данных пока нет.')
@@ -101,7 +101,7 @@ function ScheduleTable({ rows, heading, openMat = false }) {
                 <details>
                   <summary><b>{title}</b><small>{tags}</small><TripTotal trip={e.trip} /><TicketHint trip={e.trip} /></summary>
                   <SourceLinks row={e} />
-                  {!openMat && <TicketOffers row={e} />}
+                  {!openMat && <TicketOffers row={e} chooseAirport={chooseAirport} />}
                   <TripDetails row={e} />
                 </details>
               </td>
@@ -139,8 +139,9 @@ export default function BalticSchedule() {
     options.maxFee && t('Взнос') + ' ≤ ' + options.maxFee + ' €',
     options.maxTotal && t('Поездка') + ' ≤ ' + options.maxTotal + ' €']
   const title = join([format && formats[format], (!format || group !== 'all') && titles[group], ...filters])
+  const chooseAirport = code => change({ ...airportChange(params, options.settings.airport, code), transport: 'plane' })
   const tables = <>
-    {events.length > 0 && <ScheduleTable rows={events} heading={title} />}
+    {events.length > 0 && <ScheduleTable rows={events} heading={title} chooseAirport={chooseAirport} />}
     {mats.length > 0 && <ScheduleTable rows={mats} openMat heading={join([t('Открытые ковры'), ...filters])} />}
   </>
   return (

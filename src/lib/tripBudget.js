@@ -1,4 +1,4 @@
-import { flightEstimate } from './flightEstimate.js'
+import { airports, flightEstimate } from './flightEstimate.js'
 import { ticketOptions } from './ticketOptions.js'
 
 // Planning rates, not payment quotes. ECB reference rates, 30 December 2026.
@@ -28,6 +28,32 @@ export function feeEUR(row, option) {
   return Number(String(price).replace(',', '.')) / eurRates[currency]
 }
 
+const cents = v => Math.round(v * 100) / 100
+
+// Keep the budget's selected airport independent of the comparison. A manual fare
+// or access ticket belongs to that airport only, even when comparing the same dates.
+function compareAirports(row, selected, days, input, settings) {
+  const departures = Object.keys(airports).map(airport => {
+    const active = selected.departure === airport
+    const saved = active ? settings : input.byAirport?.[airport] ?? {}
+    const route = active ? selected : flightEstimate(row, { ...input, airport, toAirport: saved.toAirport,
+      airfare: saved.airfare ?? defaults.airfare, parking: saved.parking ?? defaults.parking }, days)
+    const offers = ticketOptions(row, route, days, input.quotes, input.now)
+    const flights = offers.filter(q => q.mode === 'plane')
+    const quote = flights.find(q => q.bagReady) ?? flights.find(q => q.bagEstimate) ?? flights[0]
+    const manual = saved.airfare != null
+    const flight = quote && !manual ? { ...route, airfare: quote.fare, total: quote.cost, parking: quote.parking,
+      parkingDays: days + (quote.back.nextDay ? 1 : 0) } : route
+    const ready = manual || !!quote?.bagReady
+    const price = quote || manual ? cents(flight.total) : null
+    return { active, flight, offers, quote, manual, ready, price }
+  })
+  departures.sort((a, b) => Number(b.ready) - Number(a.ready) || (a.price ?? Infinity) - (b.price ?? Infinity))
+  const [first, second] = departures
+  if (second.ready && first.price < second.price) first.saving = cents(second.price - first.price)
+  return departures
+}
+
 export function estimate(row, settings = {}, option) {
   const input = { ...defaults, ...settings }
   const home = row.km === 0
@@ -42,14 +68,12 @@ export function estimate(row, settings = {}, option) {
   const roundKm = row.km == null ? null : (row.km - (row.ferryKm || 0)) * 2
   const car = roundKm == null ? null :
     roundKm * input.consumption / 100 * input.fuel / Math.max(1, Math.floor(input.people))
-  let flight = flightEstimate(row, input, days)
-  const offers = ticketOptions(row, flight, days, input.quotes, input.now)
+  const selected = flightEstimate(row, input, days)
+  const departures = selected ? compareAirports(row, selected, days, input, settings) : []
+  const active = departures.find(d => d.active)
+  const flight = active?.flight ?? null
+  const offers = active?.offers ?? ticketOptions(row, null, days, input.quotes, input.now)
   const quoted = id => offers.find(q => q.mode === id && q.fare != null)?.fare
-  const air = offers.find(q => q.mode === 'plane')
-  if (air && settings.airfare == null) {
-    flight = { ...flight, airfare: air.fare, total: air.cost, parking: air.parking,
-      parkingDays: days + (air.back.nextDay ? 1 : 0) }
-  }
   const mode = ['train', 'bus', 'car'].includes(input.transport) ? input.transport :
     flight && (input.transport === 'plane' || row.km > 1500) ? 'plane' : 'car'
   const ferry = row.ferryKm ? input.ferry : 0
@@ -61,7 +85,7 @@ export function estimate(row, settings = {}, option) {
   const tickets = mode === 'car' ? ferry : fares[mode]
   const fee = feeEUR(row, option)
   const total = (fee ?? 0) + (fares[mode] ?? 0) + food + room + input.extra
-  return { days, nights, board, fee, road, tickets, mode, fares, flight, offers, roundKm, food, room, stay, meals,
+  return { days, nights, board, fee, road, tickets, mode, fares, flight, offers, departures, roundKm, food, room, stay, meals,
     extra: input.extra, total, complete: fee != null && fares[mode] != null }
 }
 
