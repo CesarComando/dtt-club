@@ -2,7 +2,8 @@ import { Fragment, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext.jsx'
 import { CATEGORIES, articleDate, coverUrl, deleteArticle, loadArticle } from '../lib/articles.js'
-import { t } from '../lib/i18n.jsx'
+import { lang, t } from '../lib/i18n.jsx'
+import { articleForReader } from '../lib/articleLanguage.js'
 
 // Статья. Текст — простая разметка, чтобы тренеру было легко вставлять переводы:
 //   пустая строка — новый абзац;  «## Заголовок»;  «> цитата»;  «- пункт списка»;
@@ -23,7 +24,7 @@ export default function Article() {
       return
     }
     loadArticle(Number(id))
-      .then(setA)
+      .then(row => setA(articleForReader(row, lang)))
       .catch((e) => {
         setError(e.message)
         setA(null)

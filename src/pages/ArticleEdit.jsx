@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CATEGORIES, TOPICS, coverUrl, loadArticle, saveArticle, uploadCover } from '../lib/articles.js'
 import { ArticleBody } from './Article.jsx'
-import { t } from '../lib/i18n.jsx'
+import { lang, LANGS, t } from '../lib/i18n.jsx'
+import { articleForReader } from '../lib/articleLanguage.js'
 
 const EMPTY = {
   title: '',
@@ -23,6 +24,7 @@ export default function ArticleEdit() {
   const navigate = useNavigate()
   const [form, setForm] = useState(id ? null : EMPTY)
   const [preview, setPreview] = useState(false)
+  const [previewLang, setPreviewLang] = useState(lang)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -34,6 +36,7 @@ export default function ArticleEdit() {
   }, [id])
 
   if (!form) return <p className="card text-neutral-400">{error || t('Загружаем…')}</p>
+  const reader = preview ? articleForReader(form, previewLang) : null
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
 
@@ -118,7 +121,18 @@ export default function ArticleEdit() {
             </button>
           </div>
           {preview ? (
-            <div className="rounded-md border border-line p-4"><ArticleBody text={form.body} /></div>
+            <div className="space-y-3 rounded-md border border-line p-4" lang={previewLang}>
+              <div className="flex gap-2">
+                {Object.entries(LANGS).map(([code, label]) => (
+                  <button type="button" key={code} aria-pressed={previewLang === code}
+                    className={previewLang === code ? 'btn-primary' : 'btn-outline'}
+                    onClick={() => setPreviewLang(code)}>{label}</button>
+                ))}
+              </div>
+              <h2 className="text-2xl">{reader.title}</h2>
+              {reader.lead && <p className="text-neutral-300">{reader.lead}</p>}
+              <ArticleBody text={reader.body} />
+            </div>
           ) : (
             <textarea id="a-body" className="input font-mono text-sm" rows={16} value={form.body} onChange={set('body')} />
           )}
