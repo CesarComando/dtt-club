@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext.jsx'
 import { CATEGORIES, TOPICS, articleDate, coverUrl, loadArticles } from '../lib/articles.js'
-import { t } from '../lib/i18n.jsx'
+import { lang, t } from '../lib/i18n.jsx'
+import { articleForReader } from '../lib/articleLanguage.js'
 
 // «Статьи»: новости клуба, переводы речей и интервью тренеров. Читают все
 // (статьи «только ученикам» — после входа), пишет тренер.
@@ -16,7 +17,7 @@ export default function Articles() {
   useEffect(() => {
     if (loading) return
     loadArticles()
-      .then(setItems)
+      .then(rows => setItems(rows.map(row => articleForReader(row, lang))))
       .catch((e) => {
         setError(e.message)
         setItems([])
