@@ -265,7 +265,6 @@ export default {
   'Оценить партнёра': 'Rate a partner',
   'Оценка 1–10: нажмите цифру, потом уточните (9,5 или 9,76). Ваше имя партнёр не увидит — только средний балл, когда оценок наберётся {n}+.':
     "Rating 1–10: tap a number, then refine (9.5 or 9.76). Your partner won't see your name — only the average once there are {n}+ ratings.",
-  'Рейтинг клуба': 'Club ranking',
   'Средний балл от партнёров по 7 критериям (гигиена не считается), максимум 10. В рейтинге — у кого {n}+ оценок.':
     'Average partner score across 7 criteria (hygiene not counted), maximum 10. The ranking includes people with {n}+ ratings.',
   'Рейтинг ещё не включён в базе.': 'The ranking is not enabled in the database yet.',

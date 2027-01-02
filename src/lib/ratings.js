@@ -1,5 +1,4 @@
 // Слой 14 + 18 + 39: оценки партнёров 1–10 (с сотыми: 9.76) по 8 критериям (гигиена — слой 18).
-// Рейтинг клуба (слой 39): средний балл по 7 боевым критериям, без гигиены.
 // Кто поставил оценку, видят только автор и тренер; свои средние ученик видит при 3+ оценках.
 import { supabase } from './supabaseClient.js'
 import { loadClubPeople } from './friends.js'
@@ -21,11 +20,6 @@ export const MAX_SCORE = 10
 /** 9.5 → «9,5», 9.76 → «9,76», 9 → «9» (по языку приложения). */
 export const fmtScore = (v) =>
   v == null ? '—' : Number(v).toLocaleString(locale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 })
-
-/** Рейтинг клуба по направлению: 'mma' | 'grappling'. */
-export async function loadLeaderboard(discipline) {
-  return must(await supabase.rpc('peer_leaderboard', { p_discipline: discipline })) ?? []
-}
 
 const col = (key) => `${key}_score`
 const must = ({ data, error }) => {

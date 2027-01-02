@@ -57,8 +57,8 @@ function WeeksChart({ weeks }) {
 const comeBackText = (p) =>
   t('Привет, {name}! Давно не видели тебя на тренировке в Daugavpils Top Team — всё в порядке? Ждём в зале, расписание и запись в приложении app.daugavpilstopteam.lv 💪', { name: p.first_name })
 
-// Вкладка «Статистика»: посещаемость за 12 недель, кто перестал ходить и рейтинг учеников.
-export default function AdminStats({ athletes = [], userId, discipline }) {
+// Вкладка «Статистика»: посещаемость за 12 недель, кто перестал ходить и оценки партнёров.
+export default function AdminStats({ athletes = [], userId }) {
   const [weeks, setWeeks] = useState(null)
   const [inactive, setInactive] = useState([])
   const [error, setError] = useState('')
@@ -130,8 +130,8 @@ export default function AdminStats({ athletes = [], userId, discipline }) {
         )}
       </div>
 
-      {/* Рейтинг клуба и оценки партнёров — у главного тренера здесь, а не в «Дневнике» */}
-      <PeerRatings userId={userId} isAdmin discipline={discipline} />
+      {/* Оценки партнёров — у главного тренера здесь, а не в «Дневнике» */}
+      <PeerRatings userId={userId} isAdmin />
     </section>
   )
 }

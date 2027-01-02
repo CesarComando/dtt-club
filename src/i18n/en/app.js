@@ -20,7 +20,7 @@ export default {
   'Пришли на тренировку — нажмите красную кнопку QR внизу и наведите камеру на код у тренера. Тренировка засчитается в ваш ранг.': 'At training, tap the red QR button at the bottom and point the camera at the coach’s code. The session counts towards your rank.',
   'В Кабинете блок «Оплата»: абонемент или разовая тренировка картой. Платите переводом на счёт — тренер внесёт оплату сам, и вы увидите, до какого числа абонемент.': 'In Profile, the “Payment” block: membership or single session by card. If you pay by bank transfer, the coach records it and you will see the date your membership is valid until.',
   'Дневник и оценки': 'Diary and ratings',
-  'После тренировки запишите, что отработали, и отметьте освоенные приёмы. Во вкладке «Оценки» — оценки партнёров 1–10 и рейтинг клуба.': 'After training, write down what you worked on and mark techniques you have learned. The “Ratings” tab has partner ratings 1–10 and the club ranking.',
+  'После тренировки запишите, что отработали, и отметьте освоенные приёмы. Во вкладке «Оценки» — оценки партнёров 1–10.': 'After training, write down what you worked on and mark techniques you have learned. The “Ratings” tab has partner ratings 1–10.',
   'Галерея': 'Gallery',
   'Фото и видео клуба. Можно загрузить своё — оно появится после одобрения тренером.': 'Club photos and videos. You can upload your own — it appears once the coach approves it.',
   'Статьи': 'Articles',

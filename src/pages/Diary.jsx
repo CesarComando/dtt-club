@@ -93,7 +93,7 @@ export default function Diary() {
       {tab === 'diary' ? (
         <DiaryEntries userId={user.id} techniques={mine} />
       ) : tab === 'ratings' ? (
-        <PeerRatings userId={user.id} isAdmin={profile?.role !== 'athlete'} discipline={profile?.discipline} />
+        <PeerRatings userId={user.id} isAdmin={profile?.role !== 'athlete'} />
       ) : (
         <MyTechniques
           userId={user.id}
