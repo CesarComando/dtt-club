@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { loadCoachStats, loadInactive, prettyPhone, waLink } from '../lib/coach.js'
+import ClubTests from './ClubTests.jsx'
 import PeerRatings from './PeerRatings.jsx'
 import { t, locale } from '../lib/i18n.jsx'
 
@@ -129,6 +130,8 @@ export default function AdminStats({ athletes = [], userId }) {
           </ul>
         )}
       </div>
+
+      <ClubTests />
 
       {/* Оценки партнёров — у главного тренера здесь, а не в «Дневнике» */}
       <PeerRatings userId={userId} isAdmin />

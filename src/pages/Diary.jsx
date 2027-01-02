@@ -19,6 +19,7 @@ import {
   saveFocus,
   setLearned,
 } from '../lib/diary.js'
+import MyResults from '../components/MyResults.jsx'
 import PeerRatings from '../components/PeerRatings.jsx'
 import { locale, t, tData } from '../lib/i18n.jsx'
 
@@ -93,7 +94,10 @@ export default function Diary() {
       {tab === 'diary' ? (
         <DiaryEntries userId={user.id} techniques={mine} />
       ) : tab === 'ratings' ? (
-        <PeerRatings userId={user.id} isAdmin={profile?.role !== 'athlete'} />
+        <div className="space-y-5">
+          {profile?.role === 'athlete' && <MyResults />}
+          <PeerRatings userId={user.id} isAdmin={profile?.role !== 'athlete'} />
+        </div>
       ) : (
         <MyTechniques
           userId={user.id}

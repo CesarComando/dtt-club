@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabaseClient.js'
+import { fetchAll } from '../lib/fetchAll.js'
 import { formatPrice } from '../lib/payments.js'
 import { t, locale } from '../lib/i18n.jsx'
 
@@ -13,18 +14,6 @@ const localDay = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 
 const at = (d) => new Date(`${d}T12:00:00`)
 const monthName = (m) => at(`${m}-15`).toLocaleDateString(locale(), { month: 'long' })
 const dayText = (d) => at(d).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })
-
-// База отдаёт не больше 1000 строк за раз — забираем частями, чтобы счёт не обрезался.
-async function fetchAll(query) {
-  const size = 1000
-  const rows = []
-  for (let from = 0; ; from += size) {
-    const { data, error } = await query().order('id').range(from, from + size - 1)
-    if (error) throw error
-    rows.push(...data)
-    if (data.length < size) return rows
-  }
-}
 
 async function loadEvents() {
   const [members, profiles, att, visits, bank, app] = await Promise.all([
