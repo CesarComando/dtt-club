@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { supabase } from '../lib/supabaseClient.js'
 import { formatPrice } from '../lib/payments.js'
 import { t, locale, tData } from '../lib/i18n.jsx'
+import BudgetExchange from './BudgetExchange.jsx'
 
 // CRM → «Бюджет» (слой 22). Видит и редактирует только главный тренер (role = 'admin'):
 // вкладка показывается только ему, данные защищены RLS (is_admin) в club_expenses / budget_overview.
@@ -305,6 +306,8 @@ function Budget() {
           <p className="mt-2 text-xs text-neutral-500">{t('Суммы округлены до евро. Нажмите на месяц — откроется подробно.')}</p>
         </section>
       )}
+
+      {month?.length === 4 && <BudgetExchange key={month} year={month} rows={view.rows} />}
 
       <div className="grid grid-cols-3 gap-2" role="tablist" aria-label={t('Доходы, расходы или всё')}>
         {[['income', t('Доходы · от кого')], ['expense', t('Расходы · куда')], ['all', t('Всё')]].map(([id, label]) => (
