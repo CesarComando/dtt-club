@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { t } from '../lib/i18n.jsx'
-import { EXERCISES, loadSparring, loadTests, monthTitle, show, sparringTotals } from '../lib/clubTests.js'
+import { EXERCISES, better, loadSparring, loadTests, monthTitle, show, sparringTotals } from '../lib/clubTests.js'
 
 // Дневник → «Оценки» (слой 60): мои результаты теста и мои спарринги. База отдаёт ученику только его строки.
 export default function MyResults() {
@@ -35,7 +35,7 @@ export default function MyResults() {
                   <td className="py-1.5 text-left text-neutral-300">{x.label}</td>
                   {prev && <td className="py-1.5 pl-2 text-neutral-400">{show(x, prev[x.key])}</td>}
                   <td className="py-1.5 pl-2 font-display text-lg">
-                    {diff !== 0 && <span className={`mr-2 font-sans text-xs ${diff > 0 ? 'text-emerald-400' : 'text-neutral-400'}`}>{diff > 0 ? '+' : '−'}{show(x, Math.abs(diff))}</span>}
+                    {diff !== 0 && <span className={`mr-2 font-sans text-xs ${better(x, diff) ? 'text-emerald-400' : 'text-neutral-400'}`}>{diff > 0 ? '+' : '−'}{show(x, Math.abs(diff))}</span>}
                     {show(x, last[x.key])}
                   </td>
                 </tr>

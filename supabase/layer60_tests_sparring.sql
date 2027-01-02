@@ -14,6 +14,8 @@ create table if not exists public.fitness_tests (
   abs_minute smallint check (abs_minute between 0 and 300),   -- пресс за минуту
   squats     smallint check (squats between 0 and 5000),      -- приседания
   plank_sec  integer  check (plank_sec between 0 and 36000),  -- планка, секунды
+  run3_sec   integer  check (run3_sec between 1 and 36000),   -- бег 3 км, секунды (меньше = лучше)
+  run10_sec  integer  check (run10_sec between 1 and 36000),  -- бег 10 км, секунды (меньше = лучше)
   updated_at timestamptz not null default now(),
   primary key (member_id, month)
 );

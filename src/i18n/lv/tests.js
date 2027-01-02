@@ -1,5 +1,7 @@
 // Слой 60: тест месяца и спарринги.
 export default {
+  'Бег 3 км (мин:сек)': 'Skrējiens 3 km (min:sek)',
+  'Бег 10 км (мин:сек)': 'Skrējiens 10 km (min:sek)',
   'Отжимания': 'Atspiešanās',
   'Брусья': 'Līdztekas',
   'Пресс за минуту': 'Vēdera prese minūtē',

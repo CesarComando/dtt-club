@@ -128,7 +128,7 @@ function TestForm({ memberId, month, row, prev, onSaved }) {
             {x.label}
             {prev?.[x.key] != null && <span className="block text-xs text-neutral-500">{t('было {v} · {month}', { v: show(x, prev[x.key]), month: monthTitle(prev.month) })}</span>}
           </span>
-          <input inputMode={x.time ? 'text' : 'numeric'} placeholder={x.time ? '1:30' : '0'} value={form[x.key]} onChange={(e) => setForm({ ...form, [x.key]: e.target.value })} className="input !w-24 shrink-0 !py-2 text-center" />
+          <input inputMode={x.time ? 'text' : 'numeric'} placeholder={x.run ? '15:30' : x.time ? '1:30' : '0'} value={form[x.key]} onChange={(e) => setForm({ ...form, [x.key]: e.target.value })} className="input !w-24 shrink-0 !py-2 text-center" />
         </label>
       ))}
       {error && <p className="text-sm text-accent">{error}</p>}

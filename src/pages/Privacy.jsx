@@ -61,7 +61,7 @@ function BodyRu() {
           <li><b>Рост, вес, дата рождения</b> (если вы их укажете) — расчёт индекса массы тела и возраста. Видите только вы и тренер.</li>
           <li><b>Дневник тренировок и освоенные приёмы</b> — ваши записи после тренировок. Видите только вы и тренер.</li>
           <li><b>Оценки партнёров</b> (техника, скорость, сила и т.д., 1–10) — анонимно: ученик видит свои средние баллы, когда оценок 3 и больше; кто какую оценку поставил, видит только тренер.</li>
-          <li><b>Результаты теста и спарринги</b> (отжимания, брусья, пресс, приседания, планка; сколько спаррингов) — вписывает главный тренер; видят только он и сам ученик.</li>
+          <li><b>Результаты теста и спарринги</b> (отжимания, брусья, пресс, приседания, планка, бег; сколько спаррингов) — вписывает главный тренер; видят только он и сам ученик.</li>
           <li><b>Фото и видео в галерее</b> — то, что вы сами загрузили. Видно только вошедшим участникам клуба и только после одобрения тренером.</li>
           <li><b>Друзья и личные сообщения</b> — список ваших друзей и переписка с ними. Сообщения видят только двое участников переписки; тренер чужие сообщения не читает. Детские аккаунты в друзья не добавляются.</li>
           <li><b>Приглашения</b> — кто кого позвал на тренировку (тренер видит, что пришёл гость). Приглашённый по ссылке видит только имя пригласившего.</li>
@@ -141,7 +141,7 @@ function BodyLv() {
           <li><b>Augums, svars, dzimšanas datums</b> (ja tos norādāt) — ķermeņa masas indeksa un vecuma aprēķins. Tos redzat tikai jūs un treneris.</li>
           <li><b>Treniņu dienasgrāmata un apgūtās tehnikas</b> — jūsu ieraksti pēc treniņiem. Tos redzat tikai jūs un treneris.</li>
           <li><b>Partneru vērtējumi</b> (tehnika, ātrums, spēks u. c., 1–10) — anonīmi: audzēknis redz savus vidējos vērtējumus, ja vērtējumu ir 3 vai vairāk; kurš kādu vērtējumu ir devis, redz tikai treneris.</li>
-          <li><b>Testa rezultāti un sparingi</b> (atspiešanās, līdztekas, vēdera prese, pietupieni, planks; sparingu skaits) — ieraksta galvenais treneris; redz tikai viņš un pats audzēknis.</li>
+          <li><b>Testa rezultāti un sparingi</b> (atspiešanās, līdztekas, vēdera prese, pietupieni, planks, skrējiens; sparingu skaits) — ieraksta galvenais treneris; redz tikai viņš un pats audzēknis.</li>
           <li><b>Foto un video galerijā</b> — tas, ko esat augšupielādējuši paši. Redzams tikai pieslēgušies kluba dalībniekiem un tikai pēc trenera apstiprinājuma.</li>
           <li><b>Draugi un privātās ziņas</b> — jūsu draugu saraksts un sarakste ar viņiem. Ziņas redz tikai abi sarakstes dalībnieki; treneris svešas ziņas nelasa. Bērnu kontus draugos pievienot nevar.</li>
           <li><b>Ielūgumi</b> — kurš kuru uzaicinājis uz treniņu (treneris redz, ka ieradies viesis). Ar saiti uzaicinātais redz tikai uzaicinātāja vārdu.</li>
@@ -221,7 +221,7 @@ function BodyEn() {
           <li><b>Height, weight, date of birth</b> (if you enter them) — calculating body mass index and age. Only you and the coach can see them.</li>
           <li><b>Training diary and mastered techniques</b> — your notes after training. Only you and the coach can see them.</li>
           <li><b>Partner ratings</b> (technique, speed, strength etc., 1–10) — anonymous: a student sees their own averages once there are 3 or more ratings; only the coach sees who gave which rating.</li>
-          <li><b>Test results and sparring</b> (push-ups, dips, sit-ups, squats, plank; number of sparring rounds) — entered by the head coach; visible only to him and the student.</li>
+          <li><b>Test results and sparring</b> (push-ups, dips, sit-ups, squats, plank, running; number of sparring rounds) — entered by the head coach; visible only to him and the student.</li>
           <li><b>Photos and videos in the gallery</b> — what you uploaded yourself. Visible only to signed-in club members and only after coach approval.</li>
           <li><b>Friends and private messages</b> — your friends list and your conversations with them. Messages are seen only by the two people in the conversation; the coach does not read other people's messages. Child accounts cannot be added as friends.</li>
           <li><b>Invitations</b> — who invited whom to training (the coach sees that a guest came). A person invited by link sees only the inviter's name.</li>
