@@ -1,4 +1,4 @@
-// Слой 60: тест раз в месяц и счёт спаррингов. Вписывает главный тренер, ученик видит только своё (RLS).
+// Слой 60: тест раз в месяц и счёт спаррингов. Вписывает тренер (помощник — только своей группе), ученик видит только своё (RLS).
 import { supabase } from './supabaseClient.js'
 import { fetchAll } from './fetchAll.js'
 import { t, locale } from './i18n.jsx'
@@ -22,7 +22,7 @@ export const monthTitle = (m) => {
   const s = new Date(`${m.slice(0, 7)}-15T12:00:00`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }).replace(' г.', '')
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
-export const tableMissing = (e) => /fitness_tests|sparring_counts|42P01|PGRST205/.test(`${e?.code} ${e?.message}`)
+export const tableMissing = (e) => /fitness_tests|sparring_counts|test_people|42P01|PGRST20[25]/.test(`${e?.code} ${e?.message}`)
 
 /** 95 → «1:35» для планки и бега, остальное — число. */
 export const show = (ex, v) => (v == null ? '—' : ex.time ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}` : String(v))
@@ -68,24 +68,11 @@ export function sparringTotals(rows, day = localDay()) {
   return { month: sum(day.slice(0, 7)), year: sum(day.slice(0, 4)), all: sum('') }
 }
 
-/** Люди клуба (кроме ушедших и служебной кассы). */
-export async function loadPeople() {
-  const rows = await fetchAll(() =>
-    supabase.from('club_members').select('id, first_name, last_name, profile_id').neq('status', 'left').is('cashbox_of', null))
-  return rows
-    .map((m) => ({ id: m.id, profileId: m.profile_id, name: [m.first_name, m.last_name].filter(Boolean).join(' ') || t('без имени') }))
+/** Кого может вписывать этот тренер (главный — всех, помощник — MMA / K1; решает база, слой 61) и кто был в зале в день day. */
+export async function loadPeople(day) {
+  const { data, error } = await supabase.rpc('test_people', { p_day: day })
+  if (error) throw error
+  return data
+    .map((m) => ({ id: m.id, came: m.came, name: [m.first_name, m.last_name].filter(Boolean).join(' ') || t('без имени') }))
     .sort((a, b) => a.name.localeCompare(b.name))
-}
-
-/** Кто отмечен в зале в этот день: Set из id карточек. */
-export async function loadCame(day, people) {
-  const from = new Date(new Date(`${day}T00:00:00Z`).getTime() - 864e5).toISOString()
-  const [att, vis] = await Promise.all([
-    fetchAll(() => supabase.from('attendance').select('id, athlete_id, created_at, session:training_sessions(starts_at)').gte('created_at', from)),
-    supabase.from('member_visits').select('member_id').eq('visited_on', day),
-  ])
-  must(vis)
-  const profiles = new Set(att.filter((a) => localDay(a.session?.starts_at ?? a.created_at) === day).map((a) => a.athlete_id))
-  const ids = new Set(vis.data.map((v) => v.member_id))
-  return new Set(people.filter((p) => ids.has(p.id) || profiles.has(p.profileId)).map((p) => p.id))
 }

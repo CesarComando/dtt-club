@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { t } from '../lib/i18n.jsx'
 import {
-  EXERCISES, loadCame, loadPeople, loadSparring, loadTests, localDay, monthTitle, parse, saveSparring, saveTest, show,
+  EXERCISES, loadPeople, loadSparring, loadTests, localDay, monthTitle, parse, saveSparring, saveTest, show,
   sparringTotals, tableMissing, thisMonth,
 } from '../lib/clubTests.js'
 
-// Тренерская → «Статистика» (слой 60): тест раз в месяц и спарринги. Только главный тренер.
+// Тренерская → «Статистика» (слой 60): тест раз в месяц и спарринги. Помощник тренера видит только свою группу (слой 61).
 export default function ClubTests() {
   const [view, setView] = useState('test')
   const [people, setPeople] = useState(null)
@@ -21,7 +21,7 @@ export default function ClubTests() {
   }, [])
 
   useEffect(() => {
-    Promise.all([loadPeople(), reload()])
+    Promise.all([loadPeople(localDay()), reload()])
       .then(([p]) => setPeople(p))
       .catch((e) => (tableMissing(e) ? setHidden(true) : setError(e.message)))
   }, [reload])
@@ -149,9 +149,9 @@ function Sparring({ people, rows, reload }) {
   useEffect(() => {
     let live = true
     setCame(new Set())
-    loadCame(day, people).then((s) => live && setCame(s)).catch((e) => live && setError(e.message))
+    loadPeople(day).then((list) => live && setCame(new Set(list.filter((p) => p.came).map((p) => p.id)))).catch((e) => live && setError(e.message))
     return () => { live = false }
-  }, [day, people])
+  }, [day])
 
   const saved = useMemo(() => Object.fromEntries(rows.filter((r) => r.day === day).map((r) => [r.member_id, r.amount])), [rows, day])
   const value = (id) => edit[id] ?? saved[id] ?? 0

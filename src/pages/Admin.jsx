@@ -10,6 +10,7 @@ import AdminMemberships from '../components/AdminMemberships.jsx'
 import AdminBudget from '../components/AdminBudget.jsx'
 import AdminShop from '../components/AdminShop.jsx'
 import AdminStats from '../components/AdminStats.jsx'
+import ClubTests from '../components/ClubTests.jsx'
 import ClubGoals from '../components/ClubGoals.jsx'
 import AdminTrials from '../components/AdminTrials.jsx'
 import MembershipReminders from '../components/MembershipReminders.jsx'
@@ -78,7 +79,7 @@ export default function Admin() {
   // и «Абонементы» — только ученики MMA / K1 (фильтрует сервер, слой 30).
   const { profile: me } = useAuth()
   const isAdmin = me?.role === 'admin'
-  const tabs = isAdmin ? TABS : TABS.filter(([t]) => t === 'gym' || t === 'memberships' || t === 'cash' || t === 'debtors')
+  const tabs = isAdmin ? TABS : TABS.filter(([t]) => t === 'gym' || t === 'memberships' || t === 'cash' || t === 'debtors' || t === 'stats')
   const [athletes, setAthletes] = useState([])
   const [today, setToday] = useState({}) // athlete_id → сколько отметок сегодня
   const [billing, setBilling] = useState({}) // athlete_id → { membership, singles, sponsor }
@@ -330,7 +331,7 @@ export default function Admin() {
       </div>
 
       {tabs.length > 1 && (
-      <div className={`grid gap-2 ${isAdmin ? 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-10' : 'grid-cols-4'}`} role="tablist">
+      <div className={`grid gap-2 ${isAdmin ? 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-10' : 'grid-cols-3 sm:grid-cols-5'}`} role="tablist">
         {tabs.map(([id, label]) => (
           <button
             key={id}
@@ -359,6 +360,7 @@ export default function Admin() {
       {tab === 'cash' && <CoachCash isAdmin={isAdmin} />}
       {tab === 'shop' && isAdmin && <AdminShop />}
       {tab === 'stats' && isAdmin && <AdminStats athletes={athletes} userId={me?.id} />}
+      {tab === 'stats' && !isAdmin && <ClubTests />}
       {tab === 'goals' && isAdmin && me?.id && <ClubGoals key={me.id} userId={me.id} />}
       {tab === 'trials' && isAdmin && <AdminTrials />}
       {tab === 'debtors' && <AdminDebtors athletes={athletes} reloadKey={reloadKey} onPaid={() => load()} isAdmin={isAdmin} />}
