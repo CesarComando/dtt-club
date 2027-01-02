@@ -4,6 +4,7 @@ import { formatPrice } from '../lib/payments.js'
 import { t, locale } from '../lib/i18n.jsx'
 import { CATEGORIES } from './AdminBudget.jsx'
 import BankBalance from './BankBalance.jsx'
+import PeopleStats from './PeopleStats.jsx'
 
 // Бюджет → «Аналитика» (слой 50): встроенный бизнес-аналитик для главного тренера.
 // Все цифры считает функция club_analytics() в базе (только is_admin). Здесь — графики и выводы простыми словами.
@@ -45,6 +46,8 @@ export default function AdminAnalytics() {
   return (
     <div className="space-y-4">
       <BankBalance />
+
+      <PeopleStats />
 
       <section className="card space-y-2">
         <h2 className="text-xl">{t('Выводы')}</h2>
