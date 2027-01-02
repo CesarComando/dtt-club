@@ -34,6 +34,14 @@ const monthTitle = (key) => {
   const s = new Date(`${key}-15T12:00:00`).toLocaleDateString(locale(), { month: 'long', year: 'numeric' })
   return s.charAt(0).toUpperCase() + s.slice(1).replace(' г.', '')
 }
+const monthShort = (key, withYear) => {
+  const s = new Date(`${key}-15T12:00:00`).toLocaleDateString(locale(), { month: withYear ? 'short' : 'long' }).replace('.', '')
+  return `${s.charAt(0).toUpperCase()}${s.slice(1)}${withYear ? ` ${key.slice(0, 4)}` : ''}`
+}
+const whole = (c) => formatPrice(Math.round(c / 100) * 100)
+// Период: 'YYYY-MM' — месяц, 'YYYY' — весь год, 'all' — всё время
+const inPeriod = (key, period) => period === 'all' || key.startsWith(period)
+const periodTitle = (p) => (p === 'all' ? '' : p.length === 4 ? t('{year} год', { year: p }) : monthTitle(p))
 const dayText = (d) => new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })
 const EMPTY = { spent_on: today(), category: 'rent', amount: '', note: '' }
 
@@ -71,7 +79,7 @@ export default function AdminBudget() {
 function Budget() {
   const [months, setMonths] = useState(null)
   const [expenses, setExpenses] = useState([])
-  const [month, setMonth] = useState(null) // 'YYYY-MM' или 'all'
+  const [month, setMonth] = useState(null) // 'YYYY-MM', 'YYYY' (весь год) или 'all'
   const [form, setForm] = useState(EMPTY)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -137,21 +145,21 @@ function Budget() {
 
   const view = useMemo(() => {
     if (!months) return null
-    const rows = month === 'all' ? months : months.filter((m) => m.key === month)
+    const rows = month ? months.filter((m) => inPeriod(m.key, month)) : []
     const sum = (f) => rows.reduce((s, r) => s + f(r), 0)
     const byCat = {}
     rows.forEach((r) => Object.entries(r.by_category ?? {}).forEach(([k, v]) => (byCat[k] = (byCat[k] ?? 0) + v)))
     const income = sum((r) => r.income_bank + r.income_app)
     const spent = sum((r) => r.expenses)
-    return { income, bank: sum((r) => r.income_bank), app: sum((r) => r.income_app), spent, byCat, balance: income - spent }
+    return { rows, income, bank: sum((r) => r.income_bank), app: sum((r) => r.income_app), spent, byCat, balance: income - spent }
   }, [months, month])
 
   const list = useMemo(
-    () => (month === 'all' ? expenses : expenses.filter((e) => monthKey(e.spent_on) === month)),
+    () => (month ? expenses.filter((e) => inPeriod(monthKey(e.spent_on), month)) : []),
     [expenses, month],
   )
   const incomeList = useMemo(
-    () => (month === 'all' ? incomes : incomes.filter((p) => monthKey(p.date) === month)),
+    () => (month ? incomes.filter((p) => inPeriod(monthKey(p.date), month)) : []),
     [incomes, month],
   )
   // «От кого»: по ученику, кто принёс больше — сверху
@@ -216,17 +224,34 @@ function Budget() {
   if (!months || !view) return <p className="card text-neutral-400">{t('Загружаем…')}</p>
 
   const keys = [...new Set([monthKey(today()), ...months.map((m) => m.key)])].sort().reverse()
+  const years = [...new Set(keys.map((k) => k.slice(0, 4)))]
+  const isMonth = month?.length === 7
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <label htmlFor="budget-month" className="text-sm text-neutral-400">{t('Период')}</label>
-        <select id="budget-month" value={month ?? ''} onChange={(e) => setMonth(e.target.value)} className="input w-auto">
-          {keys.map((k) => (
-            <option key={k} value={k}>{monthTitle(k)}</option>
+      <div className="space-y-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('За весь год')}>
+          {[...years.map((y) => [y, t('{year} год', { year: y })]), ['all', t('Всё время')]].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={month === id}
+              onClick={() => setMonth(id)}
+              className={`min-h-10 rounded-md border px-3 py-1.5 text-sm ${month === id ? 'border-accent bg-accent/10 text-white' : 'border-line text-neutral-400 hover:text-white'}`}
+            >
+              {label}
+            </button>
           ))}
-          <option value="all">{t('Всё время')}</option>
-        </select>
+        </div>
+        <div className="flex items-center gap-2">
+          <label htmlFor="budget-month" className="text-sm text-neutral-400">{t('Месяц')}</label>
+          <select id="budget-month" value={isMonth ? month : ''} onChange={(e) => setMonth(e.target.value)} className="input w-auto">
+            {!isMonth && <option value="" disabled>{t('выбрать…')}</option>}
+            {keys.map((k) => (
+              <option key={k} value={k}>{monthTitle(k)}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-2 text-center">
@@ -245,6 +270,41 @@ function Budget() {
           <p className="text-[11px] uppercase tracking-wider text-neutral-400">{t('Итог')}</p>
         </div>
       </div>
+
+      {!isMonth && view.rows.length > 0 && (
+        <section className="card text-sm">
+          <h2 className="mb-2 text-xl">{t('По месяцам')}{month === 'all' ? '' : ` · ${periodTitle(month)}`}</h2>
+          <table className="w-full text-right tabular-nums">
+            <thead className="text-[11px] uppercase tracking-wider text-neutral-400">
+              <tr>
+                <th className="pb-1 text-left font-normal">{t('Месяц')}</th>
+                <th className="pb-1 font-normal">{t('Доходы')}</th>
+                <th className="pb-1 font-normal">{t('Расходы')}</th>
+                <th className="pb-1 font-normal">{t('Итог')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {[...view.rows].sort((a, b) => (a.key < b.key ? -1 : 1)).map((r) => {
+                const income = r.income_bank + r.income_app
+                const diff = income - r.expenses
+                return (
+                  <tr key={r.key}>
+                    <td className="py-1.5 text-left">
+                      <button type="button" onClick={() => setMonth(r.key)} className="text-left underline decoration-line underline-offset-4 hover:text-accent">
+                        {monthShort(r.key, month === 'all')}
+                      </button>
+                    </td>
+                    <td className="py-1.5 pl-2 text-emerald-400">{whole(income)}</td>
+                    <td className="py-1.5 pl-2 text-accent">{whole(r.expenses)}</td>
+                    <td className={`py-1.5 pl-2 ${diff < 0 ? 'text-accent' : 'text-white'}`}>{diff < 0 ? '−' : ''}{whole(Math.abs(diff))}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-neutral-500">{t('Суммы округлены до евро. Нажмите на месяц — откроется подробно.')}</p>
+        </section>
+      )}
 
       <div className="grid grid-cols-3 gap-2" role="tablist" aria-label={t('Доходы, расходы или всё')}>
         {[['income', t('Доходы · от кого')], ['expense', t('Расходы · куда')], ['all', t('Всё')]].map(([id, label]) => (
@@ -300,7 +360,7 @@ function Budget() {
 
       {part === 'all' && (
         <section className="card text-sm">
-          <h2 className="mb-2 text-xl">{t('Всё')}{month === 'all' ? '' : ` · ${monthTitle(month)}`}</h2>
+          <h2 className="mb-2 text-xl">{t('Всё')}{month === 'all' ? '' : ` · ${periodTitle(month)}`}</h2>
           {ledger.length === 0 ? (
             <p className="text-neutral-400">{t('За этот период ничего нет.')}</p>
           ) : (
@@ -369,7 +429,7 @@ function Budget() {
       </form>
 
       <section className="card">
-        <h2 className="mb-2 text-xl">{t('Расходы')}{month === 'all' ? '' : ` · ${monthTitle(month)}`}</h2>
+        <h2 className="mb-2 text-xl">{t('Расходы')}{month === 'all' ? '' : ` · ${periodTitle(month)}`}</h2>
         {list.length === 0 ? (
           <p className="text-sm text-neutral-400">{t('Расходов за этот период нет.')}</p>
         ) : (
