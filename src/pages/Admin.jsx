@@ -98,7 +98,7 @@ export default function Admin() {
     const [profilesRes, contactsRes, attendanceRes, subsRes, paysRes] = await Promise.all([
       supabase
         .from('profiles')
-        .select('id, first_name, last_name, avatar_url, trainings_count, role, discipline, rank_override, is_sponsor, approved_at, created_at, parent_id')
+        .select('id, first_name, last_name, avatar_url, trainings_count, role, discipline, rank_override, is_sponsor, approved_at, created_at')
         .eq('role', 'athlete')
         .order('last_name'),
       supabase.from('profile_contacts').select('id, phone'),
@@ -303,13 +303,11 @@ export default function Admin() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    // Детские аккаунты ведёт главный тренер — помощнику их не показываем (слой 61)
-    const list = isAdmin ? athletes : athletes.filter((a) => !a.parent_id)
-    if (!q) return list
-    return list.filter((a) =>
+    if (!q) return athletes
+    return athletes.filter((a) =>
       `${a.first_name} ${a.last_name} ${a.phone ?? ''}`.toLowerCase().includes(q),
     )
-  }, [athletes, query, isAdmin])
+  }, [athletes, query])
 
   const markedToday = Object.values(today).filter((n) => n > 0).length
 
