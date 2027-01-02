@@ -358,7 +358,7 @@ export default function Admin() {
       {tab === 'budget' && isAdmin && <AdminBudget />}
       {tab === 'cash' && <CoachCash isAdmin={isAdmin} />}
       {tab === 'shop' && isAdmin && <AdminShop />}
-      {tab === 'stats' && isAdmin && <AdminStats athletes={athletes} userId={me?.id} discipline={me?.discipline} />}
+      {tab === 'stats' && isAdmin && <AdminStats athletes={athletes} userId={me?.id} />}
       {tab === 'goals' && isAdmin && me?.id && <ClubGoals key={me.id} userId={me.id} />}
       {tab === 'trials' && isAdmin && <AdminTrials />}
       {tab === 'debtors' && <AdminDebtors athletes={athletes} reloadKey={reloadKey} onPaid={() => load()} isAdmin={isAdmin} />}

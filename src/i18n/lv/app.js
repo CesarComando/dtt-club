@@ -20,7 +20,7 @@ export default {
   'Пришли на тренировку — нажмите красную кнопку QR внизу и наведите камеру на код у тренера. Тренировка засчитается в ваш ранг.': 'Atnācāt uz treniņu — nospiediet sarkano QR pogu apakšā un pavērsiet kameru pret trenera kodu. Treniņš tiks ieskaitīts jūsu rangā.',
   'В Кабинете блок «Оплата»: абонемент или разовая тренировка картой. Платите переводом на счёт — тренер внесёт оплату сам, и вы увидите, до какого числа абонемент.': 'Profilā sadaļa «Apmaksa»: abonements vai vienreizējs treniņš ar karti. Maksājat ar pārskaitījumu — treneris maksājumu ievadīs pats, un jūs redzēsiet, līdz kuram datumam derīgs abonements.',
   'Дневник и оценки': 'Dienasgrāmata un vērtējumi',
-  'После тренировки запишите, что отработали, и отметьте освоенные приёмы. Во вкладке «Оценки» — оценки партнёров 1–10 и рейтинг клуба.': 'Pēc treniņa pierakstiet, ko trenējāt, un atzīmējiet apgūtās tehnikas. Cilnē «Vērtējumi» — partneru vērtējumi 1–10 un kluba reitings.',
+  'После тренировки запишите, что отработали, и отметьте освоенные приёмы. Во вкладке «Оценки» — оценки партнёров 1–10.': 'Pēc treniņa pierakstiet, ko trenējāt, un atzīmējiet apgūtās tehnikas. Cilnē «Vērtējumi» — partneru vērtējumi 1–10.',
   'Галерея': 'Galerija',
   'Фото и видео клуба. Можно загрузить своё — оно появится после одобрения тренером.': 'Kluba foto un video. Varat augšupielādēt savus — tie parādīsies pēc trenera apstiprinājuma.',
   'Статьи': 'Raksti',

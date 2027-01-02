@@ -1,78 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CRITERIA, MAX_SCORE, MIN_RATINGS, deleteRating, fmtScore, loadLeaderboard, loadMyGiven, loadSummary, loadTeammates, saveRating } from '../lib/ratings.js'
-import { DISCIPLINES } from '../lib/ranks.js'
+import { CRITERIA, MAX_SCORE, MIN_RATINGS, deleteRating, fmtScore, loadMyGiven, loadSummary, loadTeammates, saveRating } from '../lib/ratings.js'
 import { t } from '../lib/i18n.jsx'
 
 // Дневник → «Оценки»: мои средние от партнёров + оценить партнёра по всем критериям (CRITERIA).
 // Оценивают только ученики друг друга (RLS в layer14) — тренеру показываем пояснение.
-export default function PeerRatings({ userId, isAdmin, discipline }) {
-  return (
-    <div className="space-y-4">
-      <Leaderboard myId={userId} initial={discipline === 'mma' ? 'mma' : 'grappling'} />
-      {isAdmin ? <CoachNote userId={userId} /> : <AthleteRatings userId={userId} />}
-    </div>
-  )
-}
-
-// Рейтинг клуба (слой 39): отдельно MMA и грэпплинг, средний балл 7 критериев (без гигиены).
-const MEDALS = ['🥇', '🥈', '🥉']
-function Leaderboard({ myId, initial }) {
-  const [tab, setTab] = useState(initial)
-  const [data, setData] = useState({}) // discipline → rows | { error }
-
-  useEffect(() => {
-    if (data[tab]) return
-    loadLeaderboard(tab)
-      .then((rows) => setData((d) => ({ ...d, [tab]: rows })))
-      .catch((e) => setData((d) => ({ ...d, [tab]: { error: e.message } })))
-  }, [tab, data])
-
-  const rows = data[tab]
-  return (
-    <section className="card space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl">{t('Рейтинг клуба')}</h2>
-        <div className="flex gap-1" role="tablist">
-          {['mma', 'grappling'].map((d) => (
-            <button
-              key={d}
-              type="button"
-              role="tab"
-              aria-selected={tab === d}
-              onClick={() => setTab(d)}
-              className={`rounded-full border px-3 py-1 text-xs ${tab === d ? 'border-accent bg-accent/15 text-white' : 'border-line text-neutral-400'}`}
-            >
-              {DISCIPLINES[d]}
-            </button>
-          ))}
-        </div>
-      </div>
-      <p className="text-xs text-neutral-500">
-        {t('Средний балл от партнёров по 7 критериям (гигиена не считается), максимум 10. В рейтинге — у кого {n}+ оценок.', { n: MIN_RATINGS })}
-      </p>
-      {!rows ? (
-        <p className="text-sm text-neutral-400">{t('Загружаем…')}</p>
-      ) : rows.error ? (
-        <p className="text-sm text-accent">{/peer_leaderboard/.test(rows.error) ? t('Рейтинг ещё не включён в базе.') : rows.error}</p>
-      ) : rows.length === 0 ? (
-        <p className="text-sm text-neutral-400">{t('Пока никого: нужно {n}+ оценок от партнёров.', { n: MIN_RATINGS })}</p>
-      ) : (
-        <ol className="divide-y divide-line">
-          {rows.map((r, i) => (
-            <li key={r.id} className={`flex items-center gap-3 py-2 ${r.id === myId ? 'text-accent' : ''}`}>
-              <span className="w-7 shrink-0 text-center font-display tabular-nums">{MEDALS[i] ?? i + 1}</span>
-              <span className={`min-w-0 flex-1 truncate ${r.id === myId ? 'font-semibold' : ''}`}>
-                {r.first_name} {r.last_name}
-              </span>
-              <span className="shrink-0 text-xs text-neutral-500">{t('{n} оц.', { n: r.ratings })}</span>
-              <span className="w-12 shrink-0 text-right font-display text-lg tabular-nums">{fmtScore(r.score)}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
-  )
+export default function PeerRatings({ userId, isAdmin }) {
+  return isAdmin ? <CoachNote userId={userId} /> : <AthleteRatings userId={userId} />
 }
 
 function CoachNote({ userId }) {
