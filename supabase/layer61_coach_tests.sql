@@ -1,9 +1,14 @@
 -- =====================================================================
 -- DTT Club — Слой 61: помощник тренера (role = 'coach') вписывает тест и спарринги своим ребятам.
--- «Свои» — как в кассе и должниках (слои 47, 52): направление MMA / K1 или оба, не ушедшие.
+-- «Свои» — направление MMA / K1 или оба, не ушедшие и не дети: детскую группу ведёт главный тренер.
+-- Ребёнок = указан родитель (как фильтр «Дети» в списке учеников). Исключение — club_members.coach_sees:
+--   null — решает правило выше, true — помощник видит (ребёнок ходит к нему), false — не видит.
 -- Главный тренер по-прежнему видит и меняет всех, ученик видит только своё.
 -- Выполнить после layer60. Скрипт идемпотентный, данные не меняет.
 -- =====================================================================
+
+alter table public.club_members add column if not exists coach_sees boolean;
+comment on column public.club_members.coach_sees is 'Тест и спарринги: видит ли помощник тренера (слой 61). null = да, если не ребёнок.';
 
 -- Может ли вошедший тренер вести этого человека
 create or replace function public.can_test_member(p_member bigint)
@@ -17,7 +22,9 @@ as $$
     select 1 from public.club_members m
       left join public.profiles p on p.id = m.profile_id
      where m.id = p_member and m.cashbox_of is null and m.status <> 'left'
-       and (public.is_admin() or coalesce(p.discipline, m.discipline) in ('mma', 'both')));
+       and (public.is_admin()
+            or (coalesce(p.discipline, m.discipline) in ('mma', 'both')
+                and coalesce(m.coach_sees, m.parent_name is null))));
 $$;
 revoke all on function public.can_test_member(bigint) from public, anon;
 grant execute on function public.can_test_member(bigint) to authenticated;
